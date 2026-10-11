@@ -1,38 +1,46 @@
 # WavyThought_Codex
 
-WavyThought_Codex is the living landing page for WavyThought's creative studio. It pairs a bold hero image and logo moment with a centered contact form that collects the name, email, project message, and mailing-list opt-in before emailing the team at `info@wavythought.com`. The goal is to deliver a clean, modern, tech-forward first impression while making it effortless for prospects to reach out.
+WavyThought_Codex is WavyThought's creative studio website, built with React, Vite, Tailwind CSS, and Three.js. The homepage presents the studio's work and contact form, while `/shop` showcases products and connects purchasing to Shopify.
 
 ## Features
-- Immersive hero section with a responsive backdrop, frosted-glass wordmark plaque, and warm animated blurs.
-- Lights Off toggle that swaps the site into a warm, dark presentation layer (contact form, footer, and typography update automatically).
-- Sculptural 3D hero model with lighting tuned to the gradient palette and cursor-reactive motion.
-- Work carousel with a glass-tile treatment, hover zoom, “See All” modal grid, and full-screen lightbox viewer.
-- Accessible contact form with inline validation, frosted inputs for both themes, and a mailing-list opt-in smile-button control.
-- Web3Forms-powered contact form with an automatic Express + Nodemailer fallback whenever a Web3Forms access key is not provided.
-- Tailwind-powered styling that keeps all content center-aligned for a cohesive layout.
+
+- Interactive 3D hero and a Lights Off toggle that updates the site's theme.
+- Work carousel, See All gallery, and full-screen photo viewer.
+- Responsive WebP gallery previews that load as needed; the photo viewer retains the original images.
+- Separate homepage and shop bundles, with shop 3D viewers and product models loaded when their slides are opened.
+- Product galleries, sorting, Shopify purchasing for the sticker and lamp, and inquiry links for other concepts.
+- Shopify cart, account, and checkout controls.
+- Web3Forms contact and newsletter forms, plus an optional Express and Nodemailer contact relay.
 
 ## Getting Started
-1. **Install dependencies:** `npm install`
-2. **Configure environment:** Duplicate `.env.example` to `.env`, replace the default public `VITE_WEB3FORMS_ACCESS_KEY` with your personal key from [web3forms.com](https://web3forms.com/), optionally set `VITE_CONTACT_ENDPOINT` (e.g. `http://localhost:4000/api/contact`) if you plan to rely on the backend relay, and fill in SMTP credentials for that relay.
-3. **Run the backend:** `npm run dev:server` (defaults to `http://localhost:4000`)
-4. **Run the frontend:** In another terminal, `npm run dev` and open the provided Vite URL (usually `http://localhost:5173`).
-5. **Build for production (optional):** `npm run build`
+
+1. Install dependencies with `npm install`.
+2. Review `.env.example` and configure `.env` for your environment. `VITE_WEB3FORMS_ACCESS_KEY` is the public Web3Forms access key. SMTP credentials are needed only if you use the optional contact relay.
+3. Run `npm run dev` and open the Vite URL printed in the terminal. Visit `/shop` to preview the shop.
+4. Build with `npm run build`, then use `npm run preview` to check the production build locally.
+
+To use the optional contact relay, configure `VITE_CONTACT_ENDPOINT` and the server's SMTP settings, then run `npm run dev:server` in a separate terminal. The relay lives in `server/index.js` and requires its own hosting when used in production.
 
 ## Controls
-- Enter your **Name**, **Email address**, and **Message** in the labeled, centered inputs.
-- Toggle the **"Sign me up for updates"** checkbox if you want to join the mailing list.
-- Click the **Send** button to dispatch the details to the team; the button confirms sending state and reports success or errors directly beneath it.
+
+- Use Lights Off to switch the theme.
+- Browse the work carousel or open See All, then select a photo to view the original at full size.
+- Enter your name, email, and message in the contact form. Use the separate newsletter form to sign up for updates.
+- Open `/shop` to browse and sort products, select gallery photos or 3D slides, and use the viewer's reset control.
+- Select a Shopify product variant and add it to the cart to continue to checkout, or use a concept's inquiry link.
+
+## Gallery Previews
+
+The original portfolio photos remain in `public/Work Samples/`. Checked-in 480px and 960px WebP previews live in `public/work-previews/`, so building the site does not require Python.
+
+After changing original photos, regenerate the previews with `python scripts/generate_work_previews.py`. The script requires Pillow, preserves the originals, and checks image dimensions and filename collisions. Keep the gallery's image list in `src/components/WorkSamples.jsx` aligned with the original filenames.
 
 ## Deployment
-### Local Preview & Build
-1. Install dependencies with `npm install`.
-2. Build the site using `npm run build`. The production assets are emitted to the `dist` directory.
-3. Preview the build locally with `npm run preview` (Vite serves `dist` on a temporary local port).
 
-### GitHub Pages
-- Live demo: [https://mthor5.github.io/WavyThought_Codex/](https://mthor5.github.io/WavyThought_Codex/)
-- Steps to deploy:
-  1. Run `npm run build` to generate the latest static assets inside `dist`.
-  2. Commit the contents of `dist` to a `gh-pages` branch (you can automate with the `gh-pages` npm package: `npx gh-pages -d dist`).
-  3. In the GitHub repository settings, enable GitHub Pages and point it to the `gh-pages` branch (or `/root`).
-  4. Wait for GitHub Pages to finish publishing, then hit the live URL above to confirm the deployment.
+- Live website: [wavy-thought-codex.vercel.app](https://wavy-thought-codex.vercel.app/)
+- Shop: [wavy-thought-codex.vercel.app/shop](https://wavy-thought-codex.vercel.app/shop)
+- Source repository: [Mthor5/WavyThought_Codex](https://github.com/Mthor5/WavyThought_Codex)
+
+Vercel is connected to the repository's `main` branch. Pushing a commit to `main` triggers a deployment. Commit source changes and any generated gallery previews; Vercel builds the site with `npm run build` and serves the resulting `dist` directory. Local build output does not need to be committed.
+
+The rewrite in `vercel.json` sends routes to `index.html`, allowing direct visits to `/shop`. The optional Express contact relay is separate from this static deployment.

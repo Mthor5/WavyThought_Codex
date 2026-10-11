@@ -1,8 +1,9 @@
-import { StrictMode } from 'react'
+import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import App from './App.jsx'
-import Shop from './Shop.jsx'
+
+const App = lazy(() => import('./App.jsx'))
+const Shop = lazy(() => import('./Shop.jsx'))
 
 const normalizePath = (path) => {
   if (!path) return '/'
@@ -15,5 +16,18 @@ const isShopRoute = pathname === '/shop'
 document.title = isShopRoute ? 'WavyThought - Shop' : 'WavyThought'
 
 createRoot(document.getElementById('root')).render(
-  <StrictMode>{isShopRoute ? <Shop /> : <App />}</StrictMode>,
+  <StrictMode>
+    <Suspense
+      fallback={
+        <div
+          className="flex min-h-screen items-center justify-center px-6 text-center text-sm uppercase tracking-[0.3em]"
+          role="status"
+        >
+          Loading WavyThought...
+        </div>
+      }
+    >
+      {isShopRoute ? <Shop /> : <App />}
+    </Suspense>
+  </StrictMode>,
 )

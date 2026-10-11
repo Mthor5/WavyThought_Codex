@@ -34,6 +34,17 @@ const workSamples = [
   'shoe 03.JPEG',
 ]
 
+const getWorkPreview = (sample) => {
+  const name = sample.replace(/\.[^.]+$/, '').toLowerCase().replace(/\s+/g, '-')
+  return {
+    src: `/work-previews/${name}-480.webp`,
+    srcSet: `/work-previews/${name}-480.webp 480w, /work-previews/${name}-960.webp 960w`,
+  }
+}
+
+const carouselImageSizes = '(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc(50vw - 28px), 240px'
+const gridImageSizes = '(max-width: 639px) calc(50vw - 52px), (max-width: 1023px) calc(33.333vw - 64px), 242px'
+
 const getVisibleCount = () => {
   if (typeof window === 'undefined') return 4
   if (window.innerWidth < 640) return 1
@@ -385,10 +396,13 @@ const WorkSamples = ({ isDark = false, reduceEffects = false }) => {
                     onDragStart={(event) => event.preventDefault()}
                   >
                     <img
-                      src={`/Work Samples/${sample}`}
+                      {...getWorkPreview(sample)}
+                      sizes={carouselImageSizes}
                       alt={`Work sample ${sample}`}
                       className="aspect-square w-full object-cover"
                       draggable={false}
+                      loading="lazy"
+                      decoding="async"
                     />
                   </div>
                 </div>
@@ -453,9 +467,12 @@ const WorkSamples = ({ isDark = false, reduceEffects = false }) => {
                     onClick={() => handleSampleClick(sample)}
                   >
                     <img
-                      src={`/Work Samples/${sample}`}
+                      {...getWorkPreview(sample)}
+                      sizes={gridImageSizes}
                       alt={`Work sample ${sample}`}
                       className="aspect-square w-full object-cover transition duration-300 group-hover:scale-105"
+                      loading="lazy"
+                      decoding="async"
                     />
                   </div>
                 ))}
@@ -524,6 +541,7 @@ const WorkSamples = ({ isDark = false, reduceEffects = false }) => {
                 src={`/Work Samples/${workSamples[activeSampleIndex]}`}
                 alt={`Work sample ${workSamples[activeSampleIndex]}`}
                 className="max-h-[75vh] w-full rounded-[32px] object-cover"
+                decoding="async"
               />
             </div>
           </div>

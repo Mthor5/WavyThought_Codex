@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import './index.css'
 import { SHOPIFY_BUY_BUTTON_CONFIG, SHOPIFY_PRODUCT_OPTIONS } from './config/shopify'
-import ModelViewerSlide, { preloadModelAsset } from './components/ModelViewerSlide'
 import useLights from './hooks/useLights'
+
+const ModelViewerSlide = lazy(() => import('./components/ModelViewerSlide'))
 
 const conceptCatalog = [
   {
@@ -84,10 +85,6 @@ Object.keys(conceptAssetsByFolder).forEach((folderKey) => {
   const bucket = conceptAssetsByFolder[folderKey]
   bucket.images = bucket.images.sort((a, b) => a.path.localeCompare(b.path)).map((entry) => entry.url)
   bucket.models = bucket.models.sort((a, b) => a.path.localeCompare(b.path)).map((entry) => entry.url)
-})
-
-Object.values(conceptAssetsByFolder).forEach(({ models }) => {
-  models.forEach((src) => preloadModelAsset(src))
 })
 
 const getConceptAssets = (concept) => {
@@ -534,7 +531,22 @@ const Shop = () => {
     if (activeGallerySlide.type === 'model') {
       const format = (activeGallerySlide.format || '').toLowerCase()
       if (['glb', 'gltf'].includes(format)) {
-        return <ModelViewerSlide src={activeGallerySlide.src} isDark={lightsOff} />
+        return (
+          <Suspense
+            fallback={
+              <div
+                className={`flex h-full w-full items-center justify-center text-[0.65rem] uppercase tracking-[0.35em] ${
+                  lightsOff ? 'text-white/80' : 'text-[#1f1b1f]'
+                }`}
+                role="status"
+              >
+                Loading 3D
+              </div>
+            }
+          >
+            <ModelViewerSlide src={activeGallerySlide.src} isDark={lightsOff} />
+          </Suspense>
+        )
       }
       const buttonClasses = `rounded-full border px-6 py-2 text-[0.6rem] font-semibold uppercase tracking-[0.35em] transition ${
         lightsOff ? 'border-white/25 text-white hover:bg-white/10' : 'border-[#1f1b1f]/20 text-[#1f1b1f] hover:bg-white'

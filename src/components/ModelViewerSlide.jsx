@@ -2,26 +2,6 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { OrbitControls, Stage, useGLTF, useProgress } from '@react-three/drei'
 
-const preloadedModels = new Set()
-const SUPPORTED_MODEL_EXTENSIONS = ['.glb', '.gltf']
-
-const canPreload = (src) => {
-  if (!src) return false
-  const normalized = src.split('?')[0].toLowerCase()
-  return SUPPORTED_MODEL_EXTENSIONS.some((ext) => normalized.endsWith(ext))
-}
-
-export const preloadModelAsset = (src) => {
-  if (!canPreload(src) || preloadedModels.has(src)) return
-  preloadedModels.add(src)
-  if (typeof window === 'undefined') return
-  try {
-    useGLTF.preload(src)
-  } catch {
-    // Ignore eager preload errors; the Suspense loader will handle real failures.
-  }
-}
-
 const ModelLoadingFallback = ({ isDark }) => {
   const { progress } = useProgress()
   const percent = Number.isFinite(progress) ? Math.min(100, Math.round(progress)) : 0
@@ -38,14 +18,9 @@ const ModelLoadingFallback = ({ isDark }) => {
   )
 }
 
-const ModelPrimitive = ({ src, onLoaded }) => {
+const ModelPrimitive = ({ src }) => {
   const gltf = useGLTF(src)
   const sceneObject = useMemo(() => gltf.scene || gltf.scenes?.[0], [gltf])
-  useEffect(() => {
-    if (sceneObject && typeof onLoaded === 'function') {
-      onLoaded()
-    }
-  }, [sceneObject, onLoaded])
   if (!sceneObject) return null
   return <primitive object={sceneObject} dispose={null} rotation={[Math.PI / 2, Math.PI, Math.PI]} />
 }
@@ -105,12 +80,7 @@ const ModelViewerSlide = ({ src, isDark = false }) => {
           }}
         >
           <Stage environment={isDark ? 'night' : 'city'} intensity={0.8} shadows={false} adjustCamera>
-            <ModelPrimitive
-              src={src}
-              onLoaded={() => {
-                preloadModelAsset(src)
-              }}
-            />
+            <ModelPrimitive src={src} />
           </Stage>
           <OrbitControls ref={controlsRef} enablePan={false} />
         </Canvas>
