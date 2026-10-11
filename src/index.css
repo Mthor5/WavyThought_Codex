@@ -5,6 +5,11 @@
 @tailwind utilities;
 
 :root {
+  --site-ink: #1f1b1f;
+  --site-paper: #fdfcfc;
+  --site-focus: #7e337a;
+  --site-radius-panel: 32px;
+  --site-radius-control: 999px;
   color: #1f1b1f;
   background-color: #fdfcfc;
   font-synthesis: none;
@@ -29,7 +34,14 @@ body {
   margin: 0;
   min-height: 100vh;
   background: #fdfcfc;
-  font-family: 'Nunito', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family:
+    'Nunito',
+    'Inter',
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
   scrollbar-gutter: stable both-edges;
   padding-left: 0;
   padding-right: 0;
@@ -38,12 +50,36 @@ body {
 }
 
 body.lights-off {
+  --site-focus: #ffd4ea;
   background: #1b1a20;
   color: #fdfcfc;
 }
 
 #root {
   min-height: 100vh;
+}
+
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--site-focus);
+  outline-offset: 4px;
+}
+
+.site-control {
+  border-radius: var(--site-radius-control);
+}
+
+.site-status {
+  min-height: 6rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.section-heading {
+  font-family: 'Nunito', 'Inter', system-ui, sans-serif;
+  font-size: 2rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.175em;
 }
 
 @media (max-width: 639px) {
@@ -157,6 +193,25 @@ body.lights-off .glass-scroll::-webkit-scrollbar-thumb {
   }
   to {
     transform: translateX(-100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .banner-track {
+    position: static;
+    animation: none;
+  }
+
+  .banner-track--shadow {
+    display: none;
+  }
+
+  .site-control {
+    transition: none;
   }
 }
 

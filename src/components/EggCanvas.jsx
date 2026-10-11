@@ -1,78 +1,142 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
-import { ContactShadows, Environment, useGLTF } from '@react-three/drei'
+import { ContactShadows, Environment, useGLTF, useProgress } from '@react-three/drei'
+import AssetStatus from './AssetStatus'
 
-const EggModel = ({ pointer, scale = 310 }) => {
-  const group = useRef()
-  const { scene } = useGLTF('/models/egg-crete-ball.glb')
+const MODEL_PATH = '/models/egg-crete-ball.glb'
+const BASE_ROTATION_Y = Math.PI / 2
+const FLOAT_OFFSET_Y = 0.8
+const pendingMaterialDisposals = new WeakMap()
+
+const createMediaQueryStore = (query) => {
+  let mediaQuery
+  const getMediaQuery = () => {
+    if (typeof window === 'undefined') return null
+    mediaQuery ??= window.matchMedia(query)
+    return mediaQuery
+  }
+
+  return {
+    getSnapshot: () => getMediaQuery()?.matches ?? false,
+    subscribe: (onChange) => {
+      const currentQuery = getMediaQuery()
+      if (!currentQuery) return () => {}
+      if (typeof currentQuery.addEventListener === 'function') {
+        currentQuery.addEventListener('change', onChange)
+        return () => currentQuery.removeEventListener('change', onChange)
+      }
+      currentQuery.addListener(onChange)
+      return () => currentQuery.removeListener(onChange)
+    },
+  }
+}
+
+const mobileViewport = createMediaQueryStore('(max-width: 639px)')
+const reducedMotion = createMediaQueryStore('(prefers-reduced-motion: reduce)')
+const getServerSnapshot = () => false
+
+const prepareEggScene = (sourceScene) => {
+  const scene = sourceScene.clone(true)
+  const materials = new Map()
+
+  const prepareMaterial = (sourceMaterial) => {
+    if (!sourceMaterial) return sourceMaterial
+    if (materials.has(sourceMaterial)) return materials.get(sourceMaterial)
+
+    const material = sourceMaterial.clone()
+    material.color?.set('#ffd4ea')
+    material.emissive?.set('#ffb893')
+    material.metalness = 0.25
+    material.roughness = 0.2
+    material.clearcoat = 0.6
+    material.clearcoatRoughness = 0.08
+    material.sheen = 0.65
+    material.sheenColor?.set('#ffe3f8')
+    material.sheenRoughness = 0.25
+    material.needsUpdate = true
+    materials.set(sourceMaterial, material)
+    return material
+  }
 
   scene.traverse((child) => {
-    if (child.isMesh && child.material) {
-      child.material = child.material.clone()
-      child.material.color.set('#ffd4ea')
-      child.material.emissive?.set('#ffb893')
-      child.material.metalness = 0.25
-      child.material.roughness = 0.2
-      child.material.clearcoat = 0.6
-      child.material.clearcoatRoughness = 0.08
-      child.material.sheen = 0.65
-      child.material.sheenColor?.set('#ffe3f8')
-      child.material.sheenRoughness = 0.25
-      child.material.needsUpdate = true
-    }
+    if (!child.isMesh || !child.material) return
+    child.material = Array.isArray(child.material)
+      ? child.material.map(prepareMaterial)
+      : prepareMaterial(child.material)
   })
 
-  const baseRotationY = Math.PI / 2
-
-  const floatOffsetY = 0.8
-
-  useFrame((_, delta) => {
-    if (!group.current) return
-    const targetRotY = baseRotationY + pointer.x * 0.9
-    const targetRotX = pointer.y * 0.5
-    group.current.rotation.y += (targetRotY - group.current.rotation.y) * 0.25 * (1 + delta * 30)
-    group.current.rotation.x += (targetRotX - group.current.rotation.x) * 0.25 * (1 + delta * 30)
-
-    const targetX = pointer.x * 0.4
-    const targetY = floatOffsetY + pointer.y * 0.2
-    group.current.position.x += (targetX - group.current.position.x) * 0.25 * (1 + delta * 30)
-    group.current.position.y += (targetY - group.current.position.y) * 0.25 * (1 + delta * 30)
-  })
-
-  return <primitive ref={group} object={scene} dispose={null} scale={scale} />
+  return { scene, materials: [...materials.values()] }
 }
 
-const useIsMobileViewport = () => {
-  const [isMobile, setIsMobile] = useState(() => {
-    if (typeof window === 'undefined') return false
-    return window.matchMedia('(max-width: 639px)').matches
-  })
+const EggModel = ({ pointerRef, scale = 310, prefersReducedMotion = false }) => {
+  const group = useRef(null)
+  const { scene: sourceScene } = useGLTF(MODEL_PATH)
+  const prepared = useMemo(() => prepareEggScene(sourceScene), [sourceScene])
 
   useEffect(() => {
-    if (typeof window === 'undefined') return undefined
-    const mediaQuery = window.matchMedia('(max-width: 639px)')
-    const handleChange = (event) => setIsMobile(event.matches)
-    setIsMobile(mediaQuery.matches)
-    if (typeof mediaQuery.addEventListener === 'function') {
-      mediaQuery.addEventListener('change', handleChange)
-    } else if (typeof mediaQuery.addListener === 'function') {
-      mediaQuery.addListener(handleChange)
+    // Strict Mode can immediately reuse this instance after replaying cleanup.
+    const pendingDisposal = pendingMaterialDisposals.get(prepared)
+    if (pendingDisposal !== undefined) {
+      clearTimeout(pendingDisposal)
+      pendingMaterialDisposals.delete(prepared)
     }
-    return () => {
-      if (typeof mediaQuery.removeEventListener === 'function') {
-        mediaQuery.removeEventListener('change', handleChange)
-      } else if (typeof mediaQuery.removeListener === 'function') {
-        mediaQuery.removeListener(handleChange)
-      }
-    }
-  }, [])
 
-  return isMobile
+    return () => {
+      const timeout = setTimeout(() => {
+        prepared.materials.forEach((material) => material.dispose())
+        pendingMaterialDisposals.delete(prepared)
+      }, 0)
+      pendingMaterialDisposals.set(prepared, timeout)
+    }
+  }, [prepared])
+
+  useFrame((_, delta) => {
+    const object = group.current
+    if (!object) return
+    if (prefersReducedMotion) {
+      object.rotation.set(0, BASE_ROTATION_Y, 0)
+      object.position.set(0, FLOAT_OFFSET_Y, 0)
+      return
+    }
+
+    const pointerX = pointerRef?.current?.x ?? 0
+    const pointerY = pointerRef?.current?.y ?? 0
+    const easing = Math.min(1, 0.25 * (1 + delta * 30))
+    const targetRotY = BASE_ROTATION_Y + pointerX * 0.9
+    const targetRotX = pointerY * 0.5
+    object.rotation.y += (targetRotY - object.rotation.y) * easing
+    object.rotation.x += (targetRotX - object.rotation.x) * easing
+
+    const targetX = pointerX * 0.4
+    const targetY = FLOAT_OFFSET_Y + pointerY * 0.2
+    object.position.x += (targetX - object.position.x) * easing
+    object.position.y += (targetY - object.position.y) * easing
+  })
+
+  return <primitive ref={group} object={prepared.scene} dispose={null} scale={scale} />
 }
 
-const EggCanvas = ({ pointer }) => {
-  const isMobile = useIsMobileViewport()
-  const canvasKey = isMobile ? 'egg-mobile' : 'egg-desktop'
+const SculptureLoadingStatus = ({ isDark }) => {
+  const isLoading = useProgress((state) => state.active)
+  if (!isLoading) return null
+  return (
+    <div className="pointer-events-none absolute inset-0">
+      <AssetStatus isDark={isDark}>Loading sculpture</AssetStatus>
+    </div>
+  )
+}
+
+const EggCanvas = ({ pointerRef, isDark = false }) => {
+  const isMobile = useSyncExternalStore(
+    mobileViewport.subscribe,
+    mobileViewport.getSnapshot,
+    getServerSnapshot
+  )
+  const prefersReducedMotion = useSyncExternalStore(
+    reducedMotion.subscribe,
+    reducedMotion.getSnapshot,
+    getServerSnapshot
+  )
   const cameraSettings = useMemo(
     () => ({
       position: isMobile ? [0, 0.3, 17] : [0, 0.4, 18],
@@ -80,37 +144,51 @@ const EggCanvas = ({ pointer }) => {
     }),
     [isMobile]
   )
-  const modelScale = useMemo(() => (isMobile ? 370 : 310), [isMobile])
-  const shadowScale = useMemo(() => (isMobile ? 20 : 18), [isMobile])
+  const modelScale = isMobile ? 370 : 310
+  const shadowScale = isMobile ? 20 : 18
 
   return (
-    <Canvas
-      key={canvasKey}
-      shadows
-      gl={{ antialias: true, alpha: true }}
-      camera={cameraSettings}
-      className="h-full w-full"
-    >
-      <Suspense fallback={null}>
-        <ambientLight intensity={0.7} color="#ffe9db" />
-        <directionalLight position={[2, 3, 2]} intensity={1} color="#ffd6a7" castShadow />
-        <directionalLight position={[-4, -2, -4]} intensity={0.35} color="#ff9bcd" />
-        <spotLight position={[0, 5, 5]} intensity={0.5} penumbra={1} angle={0.8} color="#fff1eb" />
-        <EggModel pointer={pointer} scale={modelScale} />
-        <ContactShadows
-          position={[0, -4.6, 0]}
-          opacity={0.14}
-          blur={5.2}
-          scale={shadowScale}
-          far={6}
-          color="#020205"
-        />
-        <Environment preset="sunset" />
-      </Suspense>
-    </Canvas>
+    <div className="relative h-full w-full">
+      <Canvas
+        key={isMobile ? 'egg-mobile' : 'egg-desktop'}
+        shadows
+        gl={{ antialias: true, alpha: true }}
+        camera={cameraSettings}
+        frameloop={prefersReducedMotion ? 'demand' : 'always'}
+        className="h-full w-full"
+      >
+        <Suspense fallback={null}>
+          <ambientLight intensity={0.7} color="#ffe9db" />
+          <directionalLight position={[2, 3, 2]} intensity={1} color="#ffd6a7" castShadow />
+          <directionalLight position={[-4, -2, -4]} intensity={0.35} color="#ff9bcd" />
+          <spotLight
+            position={[0, 5, 5]}
+            intensity={0.5}
+            penumbra={1}
+            angle={0.8}
+            color="#fff1eb"
+          />
+          <EggModel
+            pointerRef={pointerRef}
+            scale={modelScale}
+            prefersReducedMotion={prefersReducedMotion}
+          />
+          <ContactShadows
+            position={[0, -4.6, 0]}
+            opacity={0.14}
+            blur={5.2}
+            scale={shadowScale}
+            far={6}
+            color="#020205"
+          />
+          <Environment preset="sunset" />
+        </Suspense>
+      </Canvas>
+      <SculptureLoadingStatus isDark={isDark} />
+    </div>
   )
 }
 
-useGLTF.preload('/models/egg-crete-ball.glb')
+useGLTF.preload(MODEL_PATH)
 
 export default EggCanvas

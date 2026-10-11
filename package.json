@@ -7,6 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "preview": "vite preview",
     "dev:server": "nodemon server/index.js",
     "start:server": "node server/index.js"
@@ -34,6 +36,7 @@
     "globals": "^16.5.0",
     "nodemon": "^3.1.11",
     "postcss": "^8.5.6",
+    "prettier": "3.9.10",
     "tailwindcss": "^3.4.17",
     "vite": "^7.2.4"
   }

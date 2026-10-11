@@ -20,7 +20,7 @@ export const SHOPIFY_BUY_BUTTON_CONFIG = {
       nodeId: 'product-component-1765863659143',
     },
   ],
-      }
+}
 
 export const SHOPIFY_PRODUCT_OPTIONS = {
   product: {
@@ -42,19 +42,20 @@ export const SHOPIFY_PRODUCT_OPTIONS = {
         'padding-bottom': '14px',
         'padding-left': '34px',
         'padding-right': '34px',
-        'width': '100%',
-        'border': '1px solid transparent',
+        width: '100%',
+        border: '1px solid transparent',
         'background-color': 'transparent',
-        'background-image': 'linear-gradient(120deg, rgba(255,190,120,0.95), rgba(255,110,175,0.92))',
-        'color': '#ffffff',
+        'background-image':
+          'linear-gradient(120deg, rgba(255,190,120,0.95), rgba(255,110,175,0.92))',
+        color: '#ffffff',
         'box-shadow': 'none',
-        'transition': 'transform 200ms ease, opacity 200ms ease',
+        transition: 'transform 200ms ease, opacity 200ms ease',
         ':hover': {
-          'transform': 'translateY(-1px)',
-          'opacity': '0.9',
+          transform: 'translateY(-1px)',
+          opacity: '0.9',
         },
         ':focus': {
-          'outline': 'none',
+          outline: 'none',
           'box-shadow': '0 0 0 2px rgba(31, 27, 31, 0.35)',
         },
       },
@@ -68,8 +69,8 @@ export const SHOPIFY_PRODUCT_OPTIONS = {
         'padding-bottom': '12px',
         'padding-left': '18px',
         'padding-right': '18px',
-        'border': '1px solid rgba(31,27,31,0.15)',
-        'color': '#1f1b1f',
+        border: '1px solid rgba(31,27,31,0.15)',
+        color: '#1f1b1f',
         'background-color': 'rgba(255,255,255,0.9)',
       },
     },
@@ -94,14 +95,14 @@ export const SHOPIFY_PRODUCT_OPTIONS = {
         'padding-bottom': '12px',
         'padding-left': '20px',
         'padding-right': '44px',
-        'border': '1px solid rgba(31,27,31,0.2)',
+        border: '1px solid rgba(31,27,31,0.2)',
         'background-color': 'rgba(255,255,255,0.85)',
-        'color': '#1f1b1f',
+        color: '#1f1b1f',
         'box-shadow': '0 12px 30px rgba(31,27,31,0.12)',
       },
       wrapper: {
         'border-radius': '999px',
-        'overflow': 'hidden',
+        overflow: 'hidden',
         'background-color': 'transparent',
       },
     },
@@ -116,9 +117,9 @@ export const SHOPIFY_PRODUCT_OPTIONS = {
     styles: {
       product: {
         'background-color': 'rgba(255,255,255,0.8)',
-        'border': '1px solid rgba(31,27,31,0.15)',
+        border: '1px solid rgba(31,27,31,0.15)',
         'border-radius': '32px',
-        'padding': '12px',
+        padding: '12px',
       },
       button: {
         'font-family': "Space Grotesk, 'Helvetica Neue', sans-serif",
@@ -130,10 +131,11 @@ export const SHOPIFY_PRODUCT_OPTIONS = {
         'padding-bottom': '14px',
         'padding-left': '34px',
         'padding-right': '34px',
-        'border': '1px solid transparent',
+        border: '1px solid transparent',
         'background-color': 'transparent',
-        'background-image': 'linear-gradient(120deg, rgba(255,190,120,0.95), rgba(255,110,175,0.92))',
-        'color': '#1f1b1f',
+        'background-image':
+          'linear-gradient(120deg, rgba(255,190,120,0.95), rgba(255,110,175,0.92))',
+        color: '#1f1b1f',
         'box-shadow': 'none',
       },
       quantityInput: {
@@ -146,8 +148,8 @@ export const SHOPIFY_PRODUCT_OPTIONS = {
         'padding-bottom': '12px',
         'padding-left': '18px',
         'padding-right': '18px',
-        'border': '1px solid rgba(31,27,31,0.15)',
-        'color': '#1f1b1f',
+        border: '1px solid rgba(31,27,31,0.15)',
+        color: '#1f1b1f',
         'background-color': 'rgba(255,255,255,0.9)',
       },
     },
@@ -159,7 +161,7 @@ export const SHOPIFY_PRODUCT_OPTIONS = {
     styles: {
       cart: {
         'background-color': '#ffffff',
-        'border': '1px solid rgba(31,27,31,0.12)',
+        border: '1px solid rgba(31,27,31,0.12)',
         'border-radius': '28px',
         'box-shadow': '0 35px 70px rgba(31,27,31,0.18)',
       },
@@ -170,10 +172,10 @@ export const SHOPIFY_PRODUCT_OPTIONS = {
         'font-family': "Space Grotesk, 'Helvetica Neue', sans-serif",
         'letter-spacing': '0.25em',
         'text-transform': 'uppercase',
-        'color': '#1f1b1f',
+        color: '#1f1b1f',
       },
       lineItems: {
-        'color': '#4b3a53',
+        color: '#4b3a53',
       },
       button: {
         'font-family': "Space Grotesk, 'Helvetica Neue', sans-serif",
@@ -185,10 +187,11 @@ export const SHOPIFY_PRODUCT_OPTIONS = {
         'padding-bottom': '14px',
         'padding-left': '34px',
         'padding-right': '34px',
-        'border': '1px solid transparent',
+        border: '1px solid transparent',
         'background-color': 'transparent',
-        'background-image': 'linear-gradient(120deg, rgba(255,190,120,0.95), rgba(255,110,175,0.92))',
-        'color': '#1f1b1f',
+        'background-image':
+          'linear-gradient(120deg, rgba(255,190,120,0.95), rgba(255,110,175,0.92))',
+        color: '#1f1b1f',
       },
     },
     text: {
@@ -200,15 +203,16 @@ export const SHOPIFY_PRODUCT_OPTIONS = {
     styles: {
       toggle: {
         'font-family': "Space Grotesk, 'Helvetica Neue', sans-serif",
-        'background-image': 'linear-gradient(120deg, rgba(255,190,120,0.95), rgba(255,110,175,0.92))',
-        'border': '1px solid transparent',
-        'color': '#ffffff',
+        'background-image':
+          'linear-gradient(120deg, rgba(255,190,120,0.95), rgba(255,110,175,0.92))',
+        border: '1px solid transparent',
+        color: '#ffffff',
         'text-transform': 'uppercase',
         'letter-spacing': '0.3em',
       },
       count: {
         'font-size': '13px',
-        'color': '#ffffff',
+        color: '#ffffff',
       },
     },
   },

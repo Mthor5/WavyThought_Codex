@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import AssetStatus from './AssetStatus'
+import GalleryControl from './GalleryControl'
+import GalleryDialog from './GalleryDialog'
 
 const workSamples = [
   'airtag keychain.JPEG',
@@ -34,16 +37,126 @@ const workSamples = [
   'shoe 03.JPEG',
 ]
 
-const getWorkPreview = (sample) => {
-  const name = sample.replace(/\.[^.]+$/, '').toLowerCase().replace(/\s+/g, '-')
+const getWorkPreview = (sample, attempt = 0) => {
+  const name = sample
+    .replace(/\.[^.]+$/, '')
+    .toLowerCase()
+    .replace(/\s+/g, '-')
+  const query = attempt ? `?retry=${attempt}` : ''
   return {
-    src: `/work-previews/${name}-480.webp`,
-    srcSet: `/work-previews/${name}-480.webp 480w, /work-previews/${name}-960.webp 960w`,
+    src: `/work-previews/${name}-480.webp${query}`,
+    srcSet: `/work-previews/${name}-480.webp${query} 480w, /work-previews/${name}-960.webp${query} 960w`,
   }
 }
 
-const carouselImageSizes = '(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc(50vw - 28px), 240px'
-const gridImageSizes = '(max-width: 639px) calc(50vw - 52px), (max-width: 1023px) calc(33.333vw - 64px), 242px'
+const carouselImageSizes =
+  '(max-width: 639px) calc(100vw - 32px), (max-width: 1023px) calc(50vw - 28px), 240px'
+const gridImageSizes =
+  '(max-width: 639px) calc(50vw - 52px), (max-width: 1023px) calc(33.333vw - 64px), 242px'
+
+const useImageLoading = () => {
+  const [status, setStatus] = useState('loading')
+  const [attempt, setAttempt] = useState(0)
+  return {
+    status,
+    attempt,
+    onLoad: () => setStatus('ready'),
+    onError: () => setStatus('error'),
+    retry: () => {
+      setStatus('loading')
+      setAttempt((previous) => previous + 1)
+    },
+  }
+}
+
+const PreviewButton = ({
+  sample,
+  sizes,
+  className,
+  imageClassName = '',
+  isDark,
+  onOpen,
+  onFocus,
+  tabIndex,
+  onDragStart,
+}) => {
+  const openerRef = useRef(null)
+  const { status, attempt, onLoad, onError, retry } = useImageLoading()
+  const retryPreview = () => {
+    if (!openerRef.current?.closest('dialog')) openerRef.current?.focus({ preventScroll: true })
+    retry()
+  }
+  return (
+    <div className={`relative aspect-square ${className}`}>
+      <button
+        ref={openerRef}
+        type="button"
+        className="block h-full w-full overflow-hidden rounded-[inherit] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff7bd5]"
+        aria-label={`View ${sample.replace(/\.[^.]+$/, '')}`}
+        tabIndex={tabIndex}
+        onFocus={onFocus}
+        onDragStart={onDragStart}
+        onClick={(event) => {
+          event.currentTarget.focus({ preventScroll: true })
+          onOpen(sample, event)
+        }}
+      >
+        <img
+          {...getWorkPreview(sample, attempt)}
+          sizes={sizes}
+          alt={`Work sample ${sample}`}
+          className={`h-full w-full object-cover ${imageClassName} ${status === 'ready' ? '' : 'invisible'}`}
+          draggable={false}
+          loading="lazy"
+          decoding="async"
+          onLoad={onLoad}
+          onError={onError}
+        />
+      </button>
+      {status !== 'ready' && (
+        <div
+          className={`absolute inset-0 flex items-center justify-center ${status === 'loading' ? 'pointer-events-none' : ''}`}
+        >
+          <AssetStatus
+            isDark={isDark}
+            error={status === 'error'}
+            onRetry={status === 'error' ? retryPreview : undefined}
+            retryTabIndex={tabIndex ?? 0}
+          >
+            {status === 'error' ? 'This preview could not load.' : 'Loading preview…'}
+          </AssetStatus>
+        </div>
+      )}
+    </div>
+  )
+}
+
+const LightboxImage = ({ sample, isDark }) => {
+  const { status, attempt, onLoad, onError, retry } = useImageLoading()
+  return (
+    <div className={`relative w-full ${status === 'ready' ? '' : 'min-h-[40vh]'}`}>
+      <img
+        src={`/Work Samples/${sample}${attempt ? `?retry=${attempt}` : ''}`}
+        alt={`Work sample ${sample}`}
+        className={`max-h-[75vh] w-full rounded-[32px] object-cover ${status === 'ready' ? '' : 'invisible'}`}
+        decoding="async"
+        onLoad={onLoad}
+        onError={onError}
+      />
+      {status !== 'ready' && (
+        <div className="absolute inset-0 flex items-center justify-center">
+          <AssetStatus
+            isDark={isDark}
+            error={status === 'error'}
+            onRetry={status === 'error' ? retry : undefined}
+          >
+            {status === 'error' ? 'This photo could not load.' : 'Loading photo…'}
+          </AssetStatus>
+        </div>
+      )}
+    </div>
+  )
+}
 
 const getVisibleCount = () => {
   if (typeof window === 'undefined') return 4
@@ -53,6 +166,8 @@ const getVisibleCount = () => {
 }
 
 const WorkSamples = ({ isDark = false, reduceEffects = false }) => {
+  const galleryTitleId = useId()
+  const lightboxTitleId = useId()
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [activeSampleIndex, setActiveSampleIndex] = useState(null)
   const [visibleCount, setVisibleCount] = useState(getVisibleCount)
@@ -60,6 +175,8 @@ const WorkSamples = ({ isDark = false, reduceEffects = false }) => {
   const shouldAnimate = totalSamples > visibleCount && !reduceEffects
 
   const sliderRef = useRef(null)
+  const carouselViewportRef = useRef(null)
+  const isFocusedRef = useRef(false)
   const isHoveredRef = useRef(false)
   const isDraggingRef = useRef(false)
   const targetDriftRef = useRef(0)
@@ -84,29 +201,6 @@ const WorkSamples = ({ isDark = false, reduceEffects = false }) => {
     window.addEventListener('resize', handleResize)
     return () => window.removeEventListener('resize', handleResize)
   }, [])
-
-  useEffect(() => {
-    if (!isModalOpen && activeSampleIndex === null) return undefined
-    if (typeof document === 'undefined') return undefined
-    const { body } = document
-    const currentLocks = Number(body.dataset.modalLocks || '0')
-    if (currentLocks === 0) {
-      body.dataset.prevOverflow = body.style.overflow || ''
-      body.style.overflow = 'hidden'
-    }
-    body.dataset.modalLocks = String(currentLocks + 1)
-    body.classList.add('modal-open')
-    return () => {
-      const locks = Number(body.dataset.modalLocks || '1')
-      const next = Math.max(0, locks - 1)
-      body.dataset.modalLocks = String(next)
-      if (next === 0) {
-        body.style.overflow = body.dataset.prevOverflow || ''
-        delete body.dataset.prevOverflow
-        body.classList.remove('modal-open')
-      }
-    }
-  }, [isModalOpen, activeSampleIndex])
 
   useEffect(() => {
     if (!shouldAnimate && sliderRef.current) {
@@ -136,7 +230,7 @@ const WorkSamples = ({ isDark = false, reduceEffects = false }) => {
       const delta = time - lastTime
       lastTime = time
 
-      if (isDraggingRef.current) {
+      if (isDraggingRef.current || isFocusedRef.current) {
         animationFrame = requestAnimationFrame(animate)
         return
       }
@@ -245,11 +339,12 @@ const WorkSamples = ({ isDark = false, reduceEffects = false }) => {
     }
   }
 
-  const handleSampleClick = (sample) => {
-    if (dragMovedRef.current) {
+  const handleSampleClick = (sample, event) => {
+    if (dragMovedRef.current && event?.detail !== 0) {
       dragMovedRef.current = false
       return
     }
+    dragMovedRef.current = false
     const index = workSamples.findIndex((item) => item === sample)
     if (index !== -1) {
       setActiveSampleIndex(index)
@@ -264,6 +359,27 @@ const WorkSamples = ({ isDark = false, reduceEffects = false }) => {
   const showPrevImage = () => {
     if (activeSampleIndex === null) return
     setActiveSampleIndex((prev) => (prev - 1 + workSamples.length) % workSamples.length)
+  }
+
+  const handleCarouselFocus = (index, event) => {
+    isFocusedRef.current = event.currentTarget.matches(':focus-visible')
+    if (!isFocusedRef.current || isDraggingRef.current) return
+    const lastStart = shouldAnimate ? totalSamples - 1 : Math.max(0, totalSamples - visibleCount)
+    const offset = Math.min(index % totalSamples, lastStart) * (100 / visibleCount)
+    offsetRef.current = offset
+    targetDriftRef.current = 0
+    currentDriftRef.current = 0
+    if (sliderRef.current) sliderRef.current.style.transform = `translateX(-${offset}%)`
+    if (carouselViewportRef.current) carouselViewportRef.current.scrollLeft = 0
+  }
+
+  const handleLightboxKeyDown = (event) => {
+    if (event.target.closest('input, textarea, select, [contenteditable="true"]')) return
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+    event.preventDefault()
+    event.stopPropagation()
+    if (event.key === 'ArrowLeft') showPrevImage()
+    else showNextImage()
   }
 
   const touchStartXRef = useRef(null)
@@ -313,6 +429,7 @@ const WorkSamples = ({ isDark = false, reduceEffects = false }) => {
   }
 
   const handleModalImageClick = (event) => {
+    if (event.target.closest('button')) return
     if (typeof window !== 'undefined' && window.innerWidth >= 640) return
     if (preventClickAfterSwipeRef.current) return
     const bounds = event.currentTarget.getBoundingClientRect()
@@ -324,7 +441,6 @@ const WorkSamples = ({ isDark = false, reduceEffects = false }) => {
     }
   }
 
-  const modalOverlayClasses = isDark ? 'bg-[#050308]/65' : 'bg-white/40'
   const modalPanelClasses = isDark
     ? reduceEffects
       ? 'bg-[#1c1a25] text-white border border-white/15'
@@ -357,17 +473,19 @@ const WorkSamples = ({ isDark = false, reduceEffects = false }) => {
   return (
     <section className="px-4 py-16">
       <div className={`mx-auto max-w-5xl text-center ${isDark ? 'text-white' : 'text-[#1f1b1f]'}`}>
-        <h2 className="font-rounded text-[2rem] font-semibold uppercase tracking-[0.175em]">
-          Work from us
-        </h2>
+        <h2 className="section-heading">Work from us</h2>
         <p className={`mt-3 text-base ${isDark ? 'text-white/70' : 'text-[#5c5a60]'}`}>
           A few Waves we&apos;ve already carved, printed, and coaxed into reality.
         </p>
         <div
+          ref={carouselViewportRef}
           className="mt-6 overflow-hidden"
           onPointerEnter={handlePointerEnter}
           onPointerLeave={handlePointerLeave}
           onPointerMove={handlePointerMove}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) isFocusedRef.current = false
+          }}
         >
           <div
             className="flex -mx-2 py-4 sm:-mx-3 sm:py-5 cursor-grab active:cursor-grabbing select-none"
@@ -386,25 +504,20 @@ const WorkSamples = ({ isDark = false, reduceEffects = false }) => {
                 style={{ flex: `0 0 ${100 / visibleCount}%` }}
               >
                 <div className="group flex h-full flex-col items-center justify-center rounded-[32px] bg-transparent transition hover:-translate-y-1">
-                  <div
-                    className={`relative w-full overflow-hidden rounded-[26px] border transition cursor-pointer ${
+                  <PreviewButton
+                    sample={sample}
+                    sizes={carouselImageSizes}
+                    isDark={isDark}
+                    tabIndex={index >= totalSamples ? -1 : 0}
+                    onFocus={(event) => handleCarouselFocus(index, event)}
+                    className={`w-full rounded-[26px] border transition cursor-pointer ${
                       reduceEffects
                         ? 'border-white/50 bg-white'
                         : 'border-white/60 bg-white/20 backdrop-blur-sm hover:border-white'
                     }`}
-                    onClick={() => handleSampleClick(sample)}
+                    onOpen={handleSampleClick}
                     onDragStart={(event) => event.preventDefault()}
-                  >
-                    <img
-                      {...getWorkPreview(sample)}
-                      sizes={carouselImageSizes}
-                      alt={`Work sample ${sample}`}
-                      className="aspect-square w-full object-cover"
-                      draggable={false}
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  </div>
+                  />
                 </div>
               </div>
             ))}
@@ -413,7 +526,10 @@ const WorkSamples = ({ isDark = false, reduceEffects = false }) => {
         <div className="mt-8 flex justify-center">
           <button
             type="button"
-            onClick={() => setIsModalOpen(true)}
+            onClick={(event) => {
+              event.currentTarget.focus({ preventScroll: true })
+              setIsModalOpen(true)
+            }}
             className={`rounded-full border px-8 py-3 text-sm font-semibold uppercase tracking-[0.3em] transition ${
               isDark
                 ? 'border-white/70 text-white hover:bg-white/10'
@@ -424,129 +540,113 @@ const WorkSamples = ({ isDark = false, reduceEffects = false }) => {
           </button>
         </div>
       </div>
-      {isModalOpen && (
-        <div
-          className={`fixed inset-0 z-40 flex items-start justify-center px-3 pb-[60px] pt-[60px] transition sm:items-center sm:px-4 sm:py-10 ${reduceEffects ? '' : 'backdrop-blur'} ${modalOverlayClasses}`}
+      <GalleryDialog
+        open={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        labelledBy={galleryTitleId}
+        isDark={isDark}
+        className={`mx-auto flex h-[calc(100dvh-120px)] w-full max-w-6xl flex-col rounded-[28px] p-4 transition-colors sm:h-full sm:rounded-[42px] sm:p-8 ${modalPanelClasses}`}
+      >
+        <GalleryControl
+          action="close"
           onClick={() => setIsModalOpen(false)}
-          style={{ touchAction: 'none' }}
-        >
-          <div
-            className={`relative mx-auto flex h-full w-full max-w-6xl flex-col rounded-[28px] p-4 transition-colors sm:rounded-[42px] sm:p-8 ${modalPanelClasses}`}
-            onClick={(event) => event.stopPropagation()}
-          >
-            <button
-              type="button"
-              aria-label="Close gallery"
-              onClick={() => setIsModalOpen(false)}
-              className={`absolute right-4 top-4 z-30 h-10 w-10 rounded-full text-xl font-semibold transition sm:right-6 sm:top-6 ${modalCloseButtonClasses}`}
-            >
-              ×
-            </button>
-            <h3
-              className={`text-center font-rounded text-xl uppercase tracking-[0.3em] ${
-                isDark ? 'text-white' : 'text-[#1b1a1e]'
-              }`}
-            >
-              WavyThoughts
-            </h3>
-            <p className={`mt-2 text-center text-sm ${isDark ? 'text-white/70' : 'text-[#5c5a60]'}`}>
-              A glimpse at the latest pieces.
-            </p>
-            <div
-              className={`glass-scroll mt-6 flex-1 overflow-y-auto rounded-[28px] p-4 sm:mt-8 sm:rounded-[32px] sm:p-6 ${
-                isDark ? 'text-white' : 'text-[#1f1b1f]'
-              } ${modalGalleryWrapperClasses}`}
-            >
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4">
-                {workSamples.map((sample) => (
-                  <div
-                    key={`grid-${sample}`}
-                    className={`group overflow-hidden rounded-[24px] cursor-pointer transition duration-300 hover:-translate-y-2 ${
-                      reduceEffects ? '' : 'backdrop-blur-sm'
-                    } ${modalGridCardClasses}`}
-                    onClick={() => handleSampleClick(sample)}
-                  >
-                    <img
-                      {...getWorkPreview(sample)}
-                      sizes={gridImageSizes}
-                      alt={`Work sample ${sample}`}
-                      className="aspect-square w-full object-cover transition duration-300 group-hover:scale-105"
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-      {activeSampleIndex !== null && (
-        <div
-          className={`fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 py-10 ${
-            reduceEffects ? '' : 'backdrop-blur-sm'
+          isDark={isDark}
+          className={`absolute right-4 top-4 z-30 h-10 w-10 rounded-full text-xl font-semibold transition sm:right-6 sm:top-6 ${modalCloseButtonClasses}`}
+        />
+        <h3
+          id={galleryTitleId}
+          className={`text-center font-rounded text-xl uppercase tracking-[0.3em] ${
+            isDark ? 'text-white' : 'text-[#1b1a1e]'
           }`}
-          onClick={closeActiveImage}
-          style={{ touchAction: 'none' }}
         >
-          <div
-            className={`relative w-full max-w-4xl rounded-[36px] p-2 border ${
-              reduceEffects
-                ? 'bg-white text-[#1b1a1e] border-white/60'
-                : 'bg-white/10 shadow-[0_40px_120px_rgba(0,0,0,0.3)] backdrop-blur-lg border-white/30'
-            }`}
-            onClick={(event) => event.stopPropagation()}
-          >
-            <button
-              type="button"
-              aria-label="Close image"
-              onClick={closeActiveImage}
-              className="absolute right-4 top-4 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-white/80 bg-black/40 text-lg font-semibold text-white transition hover:bg-black/60"
-            >
-              ×
-            </button>
-            <button
-              type="button"
-              onClick={showPrevImage}
-              className={`absolute left-0 top-1/2 hidden -translate-x-[calc(100%+0.75rem)] -translate-y-1/2 rounded-full border px-3 py-2 text-2xl transition sm:flex ${
-                reduceEffects
-                  ? 'border-white/50 bg-white/70 text-[#1f1b1f]'
-                  : 'border-white/40 bg-black/30 text-white shadow-[0_6px_25px_rgba(0,0,0,0.35)] hover:bg-black/45'
-              }`}
-              aria-label="Previous image"
-            >
-              ‹
-            </button>
-            <button
-              type="button"
-              onClick={showNextImage}
-              className={`absolute right-0 top-1/2 hidden translate-x-[calc(100%+0.75rem)] -translate-y-1/2 rounded-full border px-3 py-2 text-2xl transition sm:flex ${
-                reduceEffects
-                  ? 'border-white/50 bg-white/70 text-[#1f1b1f]'
-                  : 'border-white/40 bg-black/30 text-white shadow-[0_6px_25px_rgba(0,0,0,0.35)] hover:bg-black/45'
-              }`}
-              aria-label="Next image"
-            >
-              ›
-            </button>
-            <div
-              className="flex items-center justify-center rounded-[28px] bg-transparent p-2"
-              onTouchStart={handleTouchStart}
-              onTouchMove={handleTouchMove}
-              onTouchEnd={handleTouchEnd}
-              onTouchCancel={handleTouchEnd}
-              onClick={handleModalImageClick}
-            >
-              <img
-                src={`/Work Samples/${workSamples[activeSampleIndex]}`}
-                alt={`Work sample ${workSamples[activeSampleIndex]}`}
-                className="max-h-[75vh] w-full rounded-[32px] object-cover"
-                decoding="async"
+          WavyThoughts
+        </h3>
+        <p className={`mt-2 text-center text-sm ${isDark ? 'text-white/70' : 'text-[#5c5a60]'}`}>
+          A glimpse at the latest pieces.
+        </p>
+        <div
+          className={`glass-scroll mt-6 min-h-0 flex-1 overflow-y-auto rounded-[28px] p-4 sm:mt-8 sm:rounded-[32px] sm:p-6 ${
+            isDark ? 'text-white' : 'text-[#1f1b1f]'
+          } ${modalGalleryWrapperClasses}`}
+        >
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4">
+            {workSamples.map((sample) => (
+              <PreviewButton
+                key={`grid-${sample}`}
+                sample={sample}
+                sizes={gridImageSizes}
+                isDark={isDark}
+                imageClassName="transition duration-300 group-hover:scale-105"
+                className={`group rounded-[24px] cursor-pointer transition duration-300 hover:-translate-y-2 ${
+                  reduceEffects ? '' : 'backdrop-blur-sm'
+                } ${modalGridCardClasses}`}
+                onOpen={handleSampleClick}
               />
-            </div>
+            ))}
           </div>
         </div>
-      )}
+      </GalleryDialog>
+      <GalleryDialog
+        open={activeSampleIndex !== null}
+        onClose={closeActiveImage}
+        labelledBy={lightboxTitleId}
+        isDark={isDark}
+        className={`w-full max-w-4xl rounded-[36px] border p-2 ${
+          reduceEffects
+            ? 'bg-white text-[#1b1a1e] border-white/60'
+            : 'bg-white/10 shadow-[0_40px_120px_rgba(0,0,0,0.3)] backdrop-blur-lg border-white/30'
+        }`}
+      >
+        <div onKeyDown={handleLightboxKeyDown}>
+          <h3 id={lightboxTitleId} className="sr-only">
+            WavyThought work image
+          </h3>
+          <GalleryControl
+            action="close"
+            label="Close image"
+            onClick={closeActiveImage}
+            isDark={isDark}
+            className="absolute right-4 top-4 z-20 flex h-9 w-9 text-lg font-semibold"
+          />
+          <GalleryControl
+            action="previous"
+            onClick={showPrevImage}
+            isDark={isDark}
+            className={`absolute left-0 top-1/2 hidden -translate-x-[calc(100%+0.75rem)] -translate-y-1/2 rounded-full border px-3 py-2 text-2xl transition sm:flex ${
+              reduceEffects
+                ? 'border-white/50 bg-white/70 text-[#1f1b1f]'
+                : 'border-white/40 bg-black/30 text-white shadow-[0_6px_25px_rgba(0,0,0,0.35)] hover:bg-black/45'
+            }`}
+          />
+          <GalleryControl
+            action="next"
+            onClick={showNextImage}
+            isDark={isDark}
+            className={`absolute right-0 top-1/2 hidden translate-x-[calc(100%+0.75rem)] -translate-y-1/2 rounded-full border px-3 py-2 text-2xl transition sm:flex ${
+              reduceEffects
+                ? 'border-white/50 bg-white/70 text-[#1f1b1f]'
+                : 'border-white/40 bg-black/30 text-white shadow-[0_6px_25px_rgba(0,0,0,0.35)] hover:bg-black/45'
+            }`}
+          />
+          <div
+            className="flex items-center justify-center rounded-[28px] bg-transparent p-2"
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
+            onTouchCancel={handleTouchEnd}
+            onClick={handleModalImageClick}
+            style={{ touchAction: 'pan-y' }}
+          >
+            {activeSampleIndex !== null && (
+              <LightboxImage
+                key={workSamples[activeSampleIndex]}
+                sample={workSamples[activeSampleIndex]}
+                isDark={isDark}
+              />
+            )}
+          </div>
+        </div>
+      </GalleryDialog>
     </section>
   )
 }

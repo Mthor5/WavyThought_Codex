@@ -205,9 +205,7 @@ const ContactForm = ({ isDark = false, reduceEffects = false }) => {
         </div>
       )}
       <div className={`mx-auto max-w-3xl text-center ${isDark ? 'text-white' : 'text-[#1b1a1e]'}`}>
-        <h2 className="font-rounded text-[2rem] font-semibold uppercase tracking-[0.175em]">
-          Get in touch
-        </h2>
+        <h2 className="section-heading">Get in touch</h2>
         <p className={`mt-3 text-base ${isDark ? 'text-white/75' : 'text-[#5c5a60]'}`}>
           Custom projects, inquiries, and any other wavy thoughts or ideas are welcome.
         </p>
@@ -215,26 +213,33 @@ const ContactForm = ({ isDark = false, reduceEffects = false }) => {
 
       <div className="relative mx-auto mt-6 max-w-[44rem] px-3 sm:px-8">
         <div className="pointer-events-none absolute left-0 top-12 hidden w-64 -translate-x-[35%] sm:block lg:-translate-x-[45%]">
-          <img src="/Single smile.png" alt="Single smile accent" className="w-full rotate-[-20deg]" />
+          <img
+            src="/Single smile.png"
+            alt="Single smile accent"
+            className="w-full rotate-[-20deg]"
+          />
         </div>
         <form
           onSubmit={handleSubmit}
-        className={`relative overflow-hidden rounded-[48px] border border-white/70 p-[1.5px] sm:ml-12 sm:mr-4 ${
-          reduceEffects
-            ? 'shadow-none'
-            : 'shadow-[0_20px_60px_rgba(31,27,31,0.25)] sm:shadow-[0_45px_120px_rgba(31,27,31,0.25)]'
-        } ${
-            isDark ? 'bg-gradient-to-br from-[#292734] via-[#28243a] to-[#1b1a20]' : 'bg-gradient-to-br from-[#ffe48f] via-[#ffb4f3] to-[#c179ff]'
+          aria-busy={status === 'loading'}
+          className={`relative overflow-hidden rounded-[48px] border border-white/70 p-[1.5px] sm:ml-12 sm:mr-4 ${
+            reduceEffects
+              ? 'shadow-none'
+              : 'shadow-[0_20px_60px_rgba(31,27,31,0.25)] sm:shadow-[0_45px_120px_rgba(31,27,31,0.25)]'
+          } ${
+            isDark
+              ? 'bg-gradient-to-br from-[#292734] via-[#28243a] to-[#1b1a20]'
+              : 'bg-gradient-to-br from-[#ffe48f] via-[#ffb4f3] to-[#c179ff]'
           }`}
         >
           <div
-          className={`m-3 rounded-[36px] p-8 sm:m-4 sm:p-12 ${
-            isDark ? 'bg-white/5' : 'bg-gradient-to-b from-white/75 via-white/65 to-white/45'
-          } ${
-            reduceEffects
-              ? ''
-              : 'backdrop-blur-[2px] shadow-[0_6px_28px_rgba(0,0,0,0.15)] sm:shadow-[0_10px_45px_rgba(0,0,0,0.15)]'
-          }`}
+            className={`m-3 rounded-[36px] p-8 sm:m-4 sm:p-12 ${
+              isDark ? 'bg-white/5' : 'bg-gradient-to-b from-white/75 via-white/65 to-white/45'
+            } ${
+              reduceEffects
+                ? ''
+                : 'backdrop-blur-[2px] shadow-[0_6px_28px_rgba(0,0,0,0.15)] sm:shadow-[0_10px_45px_rgba(0,0,0,0.15)]'
+            }`}
           >
             <div className="flex flex-col gap-6">
               {[
@@ -252,10 +257,12 @@ const ContactForm = ({ isDark = false, reduceEffects = false }) => {
                     id={field.id}
                     name={field.id}
                     type={field.type}
+                    autoComplete={field.id}
+                    aria-describedby="contact-feedback"
                     placeholder={field.placeholder}
                     value={formValues[field.id]}
                     onChange={handleChange}
-                    className={`mt-2 w-full rounded-[28px] border border-white/60 px-6 py-3 text-base transition focus-visible:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${
+                    className={`mt-2 w-full rounded-[28px] border border-white/60 px-6 py-3 text-base transition focus-visible:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] ${
                       reduceEffects ? '' : 'shadow-[0_10px_35px_rgba(255,120,210,0.18)]'
                     } ${
                       isDark
@@ -275,11 +282,12 @@ const ContactForm = ({ isDark = false, reduceEffects = false }) => {
                 <textarea
                   id="message"
                   name="message"
+                  aria-describedby="contact-feedback"
                   rows={5}
                   placeholder="Share your idea here"
                   value={formValues.message}
                   onChange={handleChange}
-                  className={`mt-2 w-full rounded-[28px] border border-white/60 px-6 py-3 text-base transition focus-visible:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${
+                  className={`mt-2 w-full rounded-[28px] border border-white/60 px-6 py-3 text-base transition focus-visible:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] ${
                     reduceEffects ? '' : 'shadow-[0_10px_35px_rgba(255,120,210,0.18)]'
                   } ${
                     isDark
@@ -300,7 +308,11 @@ const ContactForm = ({ isDark = false, reduceEffects = false }) => {
               >
                 {status === 'loading' ? 'Sending...' : 'Send'}
               </button>
-              <p className={`text-center text-sm ${isDark ? 'text-white/70' : 'text-[#8c7da1]'}`}>
+              <p
+                id="contact-feedback"
+                role={status === 'error' ? 'alert' : 'status'}
+                className={`text-center text-sm ${isDark ? 'text-white/70' : 'text-[#8c7da1]'}`}
+              >
                 {feedback ||
                   'We usually reply within one business day. Thanks for sharing your wavy thoughts.'}
               </p>
@@ -312,7 +324,9 @@ const ContactForm = ({ isDark = false, reduceEffects = false }) => {
         <div className="relative sm:ml-12 sm:mr-4">
           <div
             className={`pointer-events-none absolute inset-0 rounded-[48px] ${
-              reduceEffects ? 'hidden' : 'shadow-[0_20px_60px_rgba(31,27,31,0.25)] sm:shadow-[0_45px_120px_rgba(31,27,31,0.25)]'
+              reduceEffects
+                ? 'hidden'
+                : 'shadow-[0_20px_60px_rgba(31,27,31,0.25)] sm:shadow-[0_45px_120px_rgba(31,27,31,0.25)]'
             } z-0`}
             aria-hidden
           />
@@ -331,51 +345,59 @@ const ContactForm = ({ isDark = false, reduceEffects = false }) => {
           >
             <form
               onSubmit={handleSubscribeSubmit}
+              aria-busy={subscribeStatus === 'loading'}
               className={`m-3 flex flex-col gap-4 rounded-[36px] px-6 py-6 text-center ${
-                isDark ? 'bg-white/5 text-white' : 'bg-gradient-to-b from-white/80 via-white/70 to-white/55'
+                isDark
+                  ? 'bg-white/5 text-white'
+                  : 'bg-gradient-to-b from-white/80 via-white/70 to-white/55'
               } ${
-              reduceEffects
-                ? ''
-                : 'backdrop-blur-[2px] shadow-[0_8px_30px_rgba(0,0,0,0.15)] sm:shadow-[0_15px_45px_rgba(0,0,0,0.15)]'
-            }`}
-          >
-            <p className="text-sm font-semibold uppercase tracking-[0.25em]">
-              Sign up for email list
-            </p>
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-center">
-              <input
-                type="email"
-                name="newsletter"
-                value={subscribeEmail}
-                onChange={handleSubscribeChange}
-                placeholder="Email"
-                className={`w-full rounded-[28px] border border-white/60 px-6 py-3 text-base transition focus-visible:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 sm:max-w-md ${
-                  reduceEffects ? '' : 'shadow-[0_10px_35px_rgba(255,120,210,0.18)]'
-                } ${
-                  isDark
-                    ? 'bg-white/10 text-white placeholder:text-white/60'
-                    : 'bg-white/80 text-[#1f1b1f] placeholder:text-[#a07dbc]'
-                }`}
-                required
-              />
-              <button
-                type="submit"
-                disabled={subscribeStatus === 'loading'}
-                className={`rounded-full border border-white/60 bg-gradient-to-r from-[#ffd15f] via-[#ff7bd5] to-[#b46bff] px-8 py-3 text-sm font-semibold uppercase tracking-[0.4em] text-white transition hover:translate-y-[1px] hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-70 ${
-                  reduceEffects ? '' : 'shadow-[0_20px_50px_rgba(255,126,209,0.35)]'
-                }`}
-              >
-                {subscribeStatus === 'loading' ? 'Sending…' : 'Send'}
-              </button>
-            </div>
-          </form>
-          {subscribeFeedback && (
-            <p
-              className={`px-6 pb-5 text-center text-xs ${
-                isDark ? 'text-white/70' : 'text-[#6c5e7d]'
+                reduceEffects
+                  ? ''
+                  : 'backdrop-blur-[2px] shadow-[0_8px_30px_rgba(0,0,0,0.15)] sm:shadow-[0_15px_45px_rgba(0,0,0,0.15)]'
               }`}
             >
-              {subscribeFeedback}
+              <p className="text-sm font-semibold uppercase tracking-[0.25em]">
+                Sign up for email list
+              </p>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-center">
+                <input
+                  type="email"
+                  name="newsletter"
+                  aria-label="Newsletter email"
+                  aria-describedby={subscribeFeedback ? 'newsletter-feedback' : undefined}
+                  autoComplete="email"
+                  value={subscribeEmail}
+                  onChange={handleSubscribeChange}
+                  placeholder="Email"
+                  className={`w-full rounded-[28px] border border-white/60 px-6 py-3 text-base transition focus-visible:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] sm:max-w-md ${
+                    reduceEffects ? '' : 'shadow-[0_10px_35px_rgba(255,120,210,0.18)]'
+                  } ${
+                    isDark
+                      ? 'bg-white/10 text-white placeholder:text-white/60'
+                      : 'bg-white/80 text-[#1f1b1f] placeholder:text-[#a07dbc]'
+                  }`}
+                  required
+                />
+                <button
+                  type="submit"
+                  disabled={subscribeStatus === 'loading'}
+                  className={`rounded-full border border-white/60 bg-gradient-to-r from-[#ffd15f] via-[#ff7bd5] to-[#b46bff] px-8 py-3 text-sm font-semibold uppercase tracking-[0.4em] text-white transition hover:translate-y-[1px] hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-70 ${
+                    reduceEffects ? '' : 'shadow-[0_20px_50px_rgba(255,126,209,0.35)]'
+                  }`}
+                >
+                  {subscribeStatus === 'loading' ? 'Sending…' : 'Send'}
+                </button>
+              </div>
+            </form>
+            {subscribeFeedback && (
+              <p
+                id="newsletter-feedback"
+                role={subscribeStatus === 'error' ? 'alert' : 'status'}
+                className={`px-6 pb-5 text-center text-xs ${
+                  isDark ? 'text-white/70' : 'text-[#6c5e7d]'
+                }`}
+              >
+                {subscribeFeedback}
               </p>
             )}
           </div>

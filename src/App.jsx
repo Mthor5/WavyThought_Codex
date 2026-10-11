@@ -1,151 +1,50 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useRef } from 'react'
 import Hero from './components/Hero'
 import ShopifyCartGhost from './components/ShopifyCartGhost'
+import SiteControls from './components/SiteControls'
+import SiteFooter from './components/SiteFooter'
+import ScrollToTop from './components/ScrollToTop'
+import AssetErrorBoundary from './components/AssetErrorBoundary'
 import useLights from './hooks/useLights'
+import useReducedEffects from './hooks/useReducedEffects'
 
 const WorkSamples = lazy(() => import('./components/WorkSamples'))
 const ContactForm = lazy(() => import('./components/ContactForm'))
+const bannerMessage =
+  'New work and limited drops coming soon. Custom project requests are open via the form below.'
+const bannerTracks = [0, 1]
+const bannerSegments = [0, 1]
 
 const App = () => {
-  const [pointer, setPointer] = useState({ x: 0, y: 0 })
+  const pointerRef = useRef({ x: 0, y: 0 })
+  const contactSectionRef = useRef(null)
   const { lightsOff, toggleLights } = useLights()
-  const [showScrollToTop, setShowScrollToTop] = useState(false)
-  const [reduceEffects, setReduceEffects] = useState(false)
-
-  useEffect(() => {
-    document.title = 'WavyThought'
-  }, [])
-
-  useEffect(() => {
-    const handleScroll = () => {
-      setShowScrollToTop(window.scrollY > 200)
-    }
-    window.addEventListener('scroll', handleScroll, { passive: true })
-    return () => {
-      window.removeEventListener('scroll', handleScroll)
-    }
-  }, [])
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return undefined
-    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const connection =
-      navigator.connection || navigator.mozConnection || navigator.webkitConnection || null
-
-    const evaluateDeviceCapabilities = () => {
-      const prefersReducedMotion = motionQuery.matches
-      const hardwareCount =
-        typeof navigator.hardwareConcurrency === 'number' ? navigator.hardwareConcurrency : undefined
-      const memorySize =
-        typeof navigator.deviceMemory === 'number' ? navigator.deviceMemory : undefined
-      const effectiveType = connection?.effectiveType
-      const saveData = Boolean(connection?.saveData)
-
-      const slowConnection =
-        saveData || (typeof effectiveType === 'string' && ['slow-2g', '2g', '3g'].includes(effectiveType))
-      const lowCores = typeof hardwareCount === 'number' && hardwareCount <= 2
-      const lowMemory = typeof memorySize === 'number' && memorySize <= 2
-
-      setReduceEffects(prefersReducedMotion || slowConnection || lowCores || lowMemory)
-    }
-
-    evaluateDeviceCapabilities()
-    const motionListener = () => evaluateDeviceCapabilities()
-    if (motionQuery.addEventListener) {
-      motionQuery.addEventListener('change', motionListener)
-    } else {
-      motionQuery.addListener(motionListener)
-    }
-
-    const connectionListener = connection ? () => evaluateDeviceCapabilities() : null
-    if (connection && connectionListener) {
-      if (typeof connection.addEventListener === 'function') {
-        connection.addEventListener('change', connectionListener)
-      } else if ('onchange' in connection) {
-        connection.onchange = connectionListener
-      }
-    }
-
-    return () => {
-      if (motionQuery.removeEventListener) {
-        motionQuery.removeEventListener('change', motionListener)
-      } else {
-        motionQuery.removeListener(motionListener)
-      }
-      if (connection && connectionListener) {
-        if (typeof connection.removeEventListener === 'function') {
-          connection.removeEventListener('change', connectionListener)
-        } else if ('onchange' in connection) {
-          connection.onchange = null
-        }
-      }
-    }
-  }, [])
+  const reduceEffects = useReducedEffects()
 
   const updatePointer = (clientX, clientY) => {
-    const x = (clientX / window.innerWidth) * 2 - 1
-    const y = (clientY / window.innerHeight) * 2 - 1
-    setPointer({ x, y })
+    pointerRef.current.x = (clientX / window.innerWidth) * 2 - 1
+    pointerRef.current.y = (clientY / window.innerHeight) * 2 - 1
   }
 
-  const handlePointerMove = (event) => {
-    updatePointer(event.clientX, event.clientY)
-  }
-
+  const handlePointerMove = (event) => updatePointer(event.clientX, event.clientY)
   const handleTouchMove = (event) => {
     const touch = event.touches[0] || event.changedTouches[0]
-    if (!touch) return
-    updatePointer(touch.clientX, touch.clientY)
+    if (touch) updatePointer(touch.clientX, touch.clientY)
   }
-
-  const resetPointer = () => setPointer({ x: 0, y: 0 })
-  const lightToggleStyles = lightsOff
-    ? 'border-white/60 bg-white/10 text-white hover:bg-white/20'
-    : 'border-[#1f1b1f] text-[#1f1b1f] hover:bg-[#1f1b1f] hover:text-white'
-  const desktopFlagPanelStyles = lightsOff
-    ? 'border-white/50 bg-white/10 text-white shadow-[0_18px_45px_rgba(0,0,0,0.45)] hover:bg-white/20 backdrop-blur-xl'
-    : 'border-white/40 bg-white/70 text-[#1f1b1f] shadow-[0_16px_40px_rgba(31,27,31,0.12)] hover:bg-white backdrop-blur-2xl'
-  const mobileHandleStyles = lightsOff
-    ? 'border-white/50 bg-white/10 text-white/80 backdrop-blur-md shadow-[0_0_20px_rgba(255,255,255,0.25)]'
-    : 'border-[#1f1b1f]/20 bg-white/40 text-[#1f1b1f] backdrop-blur-md shadow-[0_8px_30px_rgba(0,0,0,0.15)]'
-  const accountButtonStyles = lightsOff
-    ? 'border-white/60 bg-white/10 text-white hover:bg-white/20 shadow-[0_18px_45px_rgba(0,0,0,0.4)] backdrop-blur-xl'
-    : 'border-white/40 bg-white/70 text-[#1f1b1f] hover:bg-white shadow-[0_16px_40px_rgba(31,27,31,0.12)] backdrop-blur-2xl'
-  const accountButtonFocusRing = lightsOff ? 'focus-visible:outline-white/80' : 'focus-visible:outline-[#1f1b1f]/70'
-  const accountButtonBaseClasses = `rounded-full border p-2.5 text-xs transition hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${accountButtonFocusRing}`
-  const scrollToTopButtonStyles = lightsOff
-    ? 'border-white/40 bg-white/10 text-white backdrop-blur-lg shadow-[0_8px_30px_rgba(0,0,0,0.35)] hover:bg-white/20'
-    : 'border-[#1f1b1f]/15 bg-[#fdfcfc]/40 text-[#1f1b1f] backdrop-blur-lg shadow-[0_12px_40px_rgba(31,27,31,0.2)] hover:bg-[#fdfcfc]/60'
-  const scrollToTopButtonVisibility = showScrollToTop
-    ? 'opacity-100 pointer-events-auto translate-y-0'
-    : 'opacity-0 pointer-events-none translate-y-4'
-  const bannerGlassClass = lightsOff
-    ? 'glass-panel-dark text-white'
-    : 'glass-panel-light text-[#1f1b1f]'
-  const bannerMessage =
-    'New work and limited drops coming soon. Custom project requests are open via the form below.'
-  const bannerSegments = [0, 1]
-  const bannerTracks = [0, 1]
-
-  const contactSectionRef = useRef(null)
-
-  const scrollToTop = () => {
-    if (typeof window === 'undefined') return
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+  const resetPointer = () => {
+    pointerRef.current.x = 0
+    pointerRef.current.y = 0
   }
-
   const scrollToContact = () => {
-    const target = contactSectionRef.current
-    if (!target) return
-    target.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    contactSectionRef.current?.scrollIntoView({
+      behavior: reduceEffects ? 'instant' : 'smooth',
+      block: 'center',
+    })
   }
-
   const renderSectionFallback = (heightClass) => (
-    <section className="px-4 py-16" aria-hidden>
+    <section className="px-4 py-16" aria-hidden="true">
       <div
-        className={`mx-auto max-w-5xl rounded-[32px] ${heightClass} animate-pulse ${
-          lightsOff ? 'bg-white/10' : 'bg-[#1f1b1f]/10'
-        }`}
+        className={`mx-auto max-w-5xl rounded-[32px] ${heightClass} ${reduceEffects ? '' : 'animate-pulse'} ${lightsOff ? 'bg-white/10' : 'bg-[#1f1b1f]/10'}`}
       />
     </section>
   )
@@ -154,218 +53,56 @@ const App = () => {
     <>
       <ShopifyCartGhost />
       <div
-      className={`min-h-screen pt-24 sm:pt-20 ${lightsOff ? 'bg-[#1b1a20] text-white transition-colors' : 'bg-[#fdfcfc] text-[#1f1b1f]'} `}
-      onPointerMove={handlePointerMove}
-      onPointerDown={handlePointerMove}
-      onPointerLeave={resetPointer}
-      onPointerUp={resetPointer}
-      onTouchStart={handleTouchMove}
-      onTouchMove={handleTouchMove}
-      onTouchEnd={resetPointer}
-      onTouchCancel={resetPointer}
-    >
-      <div className="fixed right-0 top-24 z-50 hidden items-center gap-3 pl-6 transition-opacity duration-200 sm:flex">
-        <a
-          href="https://shopify.com/68010213455/account"
-          className={`${accountButtonBaseClasses} ${accountButtonStyles}`}
-          aria-label="Customer account"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-            className="h-5 w-5"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M12 13c2.97 0 5.38-2.41 5.38-5.38S14.97 2.25 12 2.25 6.62 4.66 6.62 7.62 9.03 13 12 13Z" />
-            <path d="M3.75 21.75a8.25 8.25 0 0 1 16.5 0" />
-          </svg>
-        </a>
+        className={`min-h-screen pt-24 sm:pt-20 ${lightsOff ? 'bg-[#1b1a20] text-white' : 'bg-[#fdfcfc] text-[#1f1b1f]'} transition-colors`}
+        onPointerMove={handlePointerMove}
+        onPointerDown={handlePointerMove}
+        onPointerLeave={resetPointer}
+        onPointerUp={resetPointer}
+        onTouchStart={handleTouchMove}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={resetPointer}
+        onTouchCancel={resetPointer}
+      >
+        <SiteControls isDark={lightsOff} onToggleLights={toggleLights} />
         <button
           type="button"
-          aria-label={`Toggle lights (${lightsOff ? 'turn on' : 'turn off'})`}
-          onClick={toggleLights}
-          aria-pressed={lightsOff}
-          className={`flex items-center gap-3 rounded-l-full border-y border-l px-5 py-3 text-[0.55rem] font-semibold uppercase tracking-[0.35em] transition ${desktopFlagPanelStyles}`}
+          onClick={scrollToContact}
+          className={`site-top-banner fixed left-0 right-0 top-0 z-[60] w-full overflow-hidden text-xs uppercase tracking-[0.3em] transition ${lightsOff ? 'glass-panel-dark text-white' : 'glass-panel-light text-[#1f1b1f]'}`}
         >
-          <span className="text-[0.6rem] tracking-[0.45em]">{lightsOff ? 'Lights On' : 'Lights Off'}</span>
-        </button>
-      </div>
-      <div className="fixed right-0 top-24 z-50 flex items-center justify-end gap-2 pr-2 sm:hidden">
-        <a
-          href="https://shopify.com/68010213455/account"
-          className={`${accountButtonBaseClasses} ${accountButtonStyles}`}
-          aria-label="Customer account"
-        >
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            aria-hidden="true"
-            className="h-4 w-4"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M12 13c2.97 0 5.38-2.41 5.38-5.38S14.97 2.25 12 2.25 6.62 4.66 6.62 7.62 9.03 13 12 13Z" />
-            <path d="M3.75 21.75a8.25 8.25 0 0 1 16.5 0" />
-          </svg>
-        </a>
-        <button
-          type="button"
-          aria-label={`Toggle lights (${lightsOff ? 'turn on' : 'turn off'})`}
-          onClick={toggleLights}
-          aria-pressed={lightsOff}
-          className={`rounded-l-full border border-r-0 px-1 py-3 text-[10px] font-semibold uppercase tracking-[0.4em] transition ${mobileHandleStyles}`}
-          style={{ writingMode: 'vertical-rl' }}
-        >
-          {lightsOff ? 'Lights On' : 'Lights Off'}
-        </button>
-      </div>
-      <button
-        type="button"
-        onClick={scrollToContact}
-        className={`site-top-banner fixed left-0 right-0 top-0 z-[60] w-full overflow-hidden text-xs uppercase tracking-[0.3em] transition ${bannerGlassClass}`}
-        aria-live="polite"
-      >
-        <div className="banner-marquee">
-          {bannerTracks.map((trackIndex) => (
-            <div
-              key={`banner-track-${trackIndex}`}
-              className={`banner-track ${trackIndex === 0 ? 'banner-track--lead' : 'banner-track--shadow'}`}
-              aria-hidden={trackIndex !== 0}
-            >
-              {bannerSegments.map((segmentIndex) => (
-                <span
-                  key={`banner-segment-${trackIndex}-${segmentIndex}`}
-                  aria-hidden={trackIndex !== 0 || segmentIndex !== 0}
-                >
-                  {bannerMessage}
-                </span>
-              ))}
-            </div>
-          ))}
-        </div>
-      </button>
-      <Hero pointer={pointer} isDark={lightsOff} reduceEffects={reduceEffects} />
-      <Suspense fallback={renderSectionFallback('h-[360px]')}>
-        <WorkSamples isDark={lightsOff} reduceEffects={reduceEffects} />
-      </Suspense>
-      <div ref={contactSectionRef}>
-        <Suspense fallback={renderSectionFallback('h-[520px]')}>
-          <ContactForm isDark={lightsOff} reduceEffects={reduceEffects} />
-        </Suspense>
-      </div>
-      <div
-        className={`hidden flex-col items-center gap-4 px-6 text-base sm:mt-12 sm:flex ${
-          lightsOff ? 'text-white' : 'text-[#c6a7d9]'
-        }`}
-      >
-        <div className="flex items-center justify-center gap-8">
-          <a
-            href="https://www.instagram.com/wavythought/"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center justify-center transition hover:text-[#ff7bd5]"
-            aria-label="Open Instagram"
-          >
-            <svg className="h-12 w-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
-              <rect x="2.5" y="2.5" width="19" height="19" rx="6" ry="6" />
-              <circle cx="12" cy="12" r="4.8" />
-              <circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none" />
-            </svg>
-          </a>
-          <a
-            href="mailto:hello@wavythought.com"
-            className="inline-flex items-center justify-center transition hover:text-[#ff7bd5]"
-            aria-label="Send an email"
-          >
-            <svg className="h-12 w-12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
-              <rect x="2.8" y="4.2" width="18.4" height="15.6" rx="3" />
-              <path d="M3 5.5l8.2 5.8c0.9 0.65 2.3 0.65 3.2 0L22 5.5" />
-            </svg>
-          </a>
-        </div>
-      </div>
-      <footer className={`px-6 pb-16 pt-12 text-xs ${lightsOff ? 'text-white/70' : 'text-[#3c3c3c]'}`}>
-        <div className="mx-auto flex max-w-5xl flex-col gap-8 text-center uppercase tracking-[0.35em] sm:flex-row sm:items-start sm:justify-between sm:text-left sm:gap-4">
-          <div
-            className={`flex items-center justify-center gap-5 tracking-normal sm:hidden ${
-              lightsOff ? 'text-white' : 'text-[#c6a7d9]'
-            }`}
-          >
-            <a
-              href="https://www.instagram.com/wavythought/"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center justify-center transition hover:text-[#ff7bd5]"
-              aria-label="Open Instagram"
-            >
-              <svg className="h-10 w-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
-                <rect x="2.5" y="2.5" width="19" height="19" rx="6" ry="6" />
-                <circle cx="12" cy="12" r="4.8" />
-                <circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none" />
-              </svg>
-            </a>
-            <a
-              href="mailto:hello@wavythought.com"
-              className="inline-flex items-center justify-center transition hover:text-[#ff7bd5]"
-              aria-label="Send an email"
-            >
-              <svg className="h-10 w-10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
-                <rect x="2.8" y="4.2" width="18.4" height="15.6" rx="3" />
-                <path d="M3 5.5l8.2 5.8c0.9 0.65 2.3 0.65 3.2 0L22 5.5" />
-              </svg>
-            </a>
-          </div>
-          <p className="sm:mt-0">&copy; 2025 WAVYTHOUGHT LLC. ALL RIGHTS RESERVED.</p>
-          <div className={`text-center ${lightsOff ? 'text-white' : 'text-[#1f1b1f]'} sm:text-right`}>
-            <p>Stop by and give us a wave</p>
-            <p className={`mt-2 ${lightsOff ? 'text-white/80' : 'text-[#3c3c3c]'}`}>
-              <a
-                href="https://www.instagram.com/wavythought/"
-                target="_blank"
-                rel="noreferrer"
-                className="underline decoration-dotted underline-offset-4 transition hover:text-[#ff7bd5]"
+          <div className="banner-marquee">
+            {bannerTracks.map((trackIndex) => (
+              <div
+                key={`banner-track-${trackIndex}`}
+                className={`banner-track ${trackIndex === 0 ? 'banner-track--lead' : 'banner-track--shadow'}`}
+                aria-hidden={trackIndex !== 0}
               >
-                Instagram
-              </a>{' '}
-              |{' '}
-              <a
-                href="mailto:hello@wavythought.com"
-                className="underline decoration-dotted underline-offset-4 transition hover:text-[#ff7bd5]"
-              >
-                Hello@wavythought.com
-              </a>
-            </p>
+                {bannerSegments.map((segmentIndex) => (
+                  <span
+                    key={`banner-segment-${trackIndex}-${segmentIndex}`}
+                    aria-hidden={trackIndex !== 0 || segmentIndex !== 0}
+                  >
+                    {bannerMessage}
+                  </span>
+                ))}
+              </div>
+            ))}
           </div>
+        </button>
+        <Hero pointerRef={pointerRef} isDark={lightsOff} reduceEffects={reduceEffects} />
+        <AssetErrorBoundary isDark={lightsOff} label="work gallery">
+          <Suspense fallback={renderSectionFallback('h-[360px]')}>
+            <WorkSamples isDark={lightsOff} reduceEffects={reduceEffects} />
+          </Suspense>
+        </AssetErrorBoundary>
+        <div ref={contactSectionRef}>
+          <AssetErrorBoundary isDark={lightsOff} label="contact form">
+            <Suspense fallback={renderSectionFallback('h-[520px]')}>
+              <ContactForm isDark={lightsOff} reduceEffects={reduceEffects} />
+            </Suspense>
+          </AssetErrorBoundary>
         </div>
-      </footer>
-
-      <button
-        type="button"
-        onClick={scrollToTop}
-        aria-label="Scroll to top"
-        className={`fixed bottom-6 right-6 z-40 rounded-full border p-3 shadow-lg transition-all duration-200 ${scrollToTopButtonStyles} ${scrollToTopButtonVisibility}`}
-      >
-        <svg
-          className="h-5 w-5"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M12 19V5" />
-          <path d="M5 12l7-7 7 7" />
-        </svg>
-      </button>
+        <SiteFooter isDark={lightsOff} />
+        <ScrollToTop isDark={lightsOff} reduceMotion={reduceEffects} />
       </div>
     </>
   )

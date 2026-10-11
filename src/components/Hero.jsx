@@ -1,8 +1,27 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react'
+import AssetStatus from './AssetStatus'
+import AssetErrorBoundary from './AssetErrorBoundary'
 
-const EggCanvas = lazy(() => import('./EggCanvas'))
+const MODEL_PATH = '/models/egg-crete-ball.glb'
+let canvasModuleFailed = false
 
-const Hero = ({ pointer, isDark = false, reduceEffects = false }) => {
+const EggCanvas = lazy(() =>
+  import('./EggCanvas').catch((error) => {
+    canvasModuleFailed = true
+    throw error
+  })
+)
+
+const retrySculpture = async () => {
+  if (canvasModuleFailed) {
+    window.location.reload()
+    return
+  }
+  const { useGLTF } = await import('@react-three/drei')
+  useGLTF.clear(MODEL_PATH)
+}
+
+const Hero = ({ pointerRef, isDark = false, reduceEffects = false }) => {
   const baseText = isDark ? 'text-white' : 'text-[#1b1a1e]'
   const bodyText = isDark ? 'text-white/80' : 'text-[#3c3c3c]'
   const heroGlassClass = reduceEffects
@@ -114,7 +133,13 @@ const Hero = ({ pointer, isDark = false, reduceEffects = false }) => {
     return () => {
       if (animationFrame) cancelAnimationFrame(animationFrame)
     }
-  }, [clearIdlePromptTimer, clearPromptTimers, isEggCentered, runPromptSequence, startIdlePromptCountdown])
+  }, [
+    clearIdlePromptTimer,
+    clearPromptTimers,
+    isEggCentered,
+    runPromptSequence,
+    startIdlePromptCountdown,
+  ])
 
   useEffect(() => {
     return () => {
@@ -125,16 +150,16 @@ const Hero = ({ pointer, isDark = false, reduceEffects = false }) => {
 
   return (
     <section className={`relative overflow-visible px-4 pb-10 pt-20 ${baseText} sm:pb-10 sm:pt-16`}>
-          {!reduceEffects && (
-            <>
-              <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-center sm:hidden">
-                <div className="relative h-[260px] w-[420px] max-w-none -translate-y-12 scale-x-[0.92] scale-y-[0.65]">
-                  <div className="absolute inset-x-[-18%] top-6 mx-auto h-[190px] rotate-[-6deg] rounded-[999px] bg-[radial-gradient(circle_at_26%_35%,rgba(255,205,70,0.76),rgba(255,135,20,0.56),rgba(255,205,70,0))] blur-[65px]" />
-                  <div className="absolute inset-x-[-6%] top-26 mx-auto h-[185px] rotate-[4deg] rounded-[999px] bg-[radial-gradient(circle_at_52%_72%,rgba(255,115,35,0.72),rgba(255,85,20,0.56),rgba(255,115,35,0))] blur-[60px]" />
-                  <div className="absolute inset-x-[8%] top-30 mx-auto h-[185px] rotate-[16deg] rounded-[999px] bg-[radial-gradient(circle_at_80%_32%,rgba(255,100,210,0.76),rgba(255,60,160,0.6),rgba(255,100,210,0))] blur-[70px]" />
-                </div>
-              </div>
-              <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-center max-sm:hidden">
+      {!reduceEffects && (
+        <>
+          <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-center sm:hidden">
+            <div className="relative h-[260px] w-[420px] max-w-none -translate-y-12 scale-x-[0.92] scale-y-[0.65]">
+              <div className="absolute inset-x-[-18%] top-6 mx-auto h-[190px] rotate-[-6deg] rounded-[999px] bg-[radial-gradient(circle_at_26%_35%,rgba(255,205,70,0.76),rgba(255,135,20,0.56),rgba(255,205,70,0))] blur-[65px]" />
+              <div className="absolute inset-x-[-6%] top-26 mx-auto h-[185px] rotate-[4deg] rounded-[999px] bg-[radial-gradient(circle_at_52%_72%,rgba(255,115,35,0.72),rgba(255,85,20,0.56),rgba(255,115,35,0))] blur-[60px]" />
+              <div className="absolute inset-x-[8%] top-30 mx-auto h-[185px] rotate-[16deg] rounded-[999px] bg-[radial-gradient(circle_at_80%_32%,rgba(255,100,210,0.76),rgba(255,60,160,0.6),rgba(255,100,210,0))] blur-[70px]" />
+            </div>
+          </div>
+          <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-center max-sm:hidden">
             <div className="relative h-72 w-[760px] max-w-full -translate-y-6">
               <div className="absolute inset-x-0 top-2 mx-auto h-64 rounded-[999px] bg-[radial-gradient(circle_at_15%_30%,rgba(255,205,133,0.7),rgba(255,205,133,0))] blur-[55px]" />
               <div className="absolute inset-x-[-20%] top-6 mx-auto h-60 rotate-[12deg] rounded-[999px] bg-[radial-gradient(circle_at_80%_30%,rgba(255,115,201,0.85),rgba(255,115,201,0))] blur-[85px]" />
@@ -180,20 +205,23 @@ const Hero = ({ pointer, isDark = false, reduceEffects = false }) => {
               ref={eggAreaRef}
               className="relative h-[360px] w-full max-w-[360px] overflow-visible sm:h-[520px] sm:w-[380px] sm:max-w-none"
             >
-              <Suspense
-                fallback={
-                  <div
-                    className={`flex h-full w-full items-center justify-center rounded-[36px] border ${
-                      isDark ? 'border-white/20 bg-black/20 text-white/60' : 'border-black/10 bg-white text-[#8b7b95]'
-                    } ${reduceEffects ? '' : 'backdrop-blur-sm shadow-[0_10px_35px_rgba(0,0,0,0.15)]'}`}
-                    aria-label="Loading sculpture"
-                  >
-                    <span className="text-[0.65rem] uppercase tracking-[0.4em]">Loading</span>
-                  </div>
-                }
-              >
-                <EggCanvas pointer={pointer} />
-              </Suspense>
+              <AssetErrorBoundary isDark={isDark} label="sculpture" onRetry={retrySculpture}>
+                <Suspense
+                  fallback={
+                    <div
+                      className={`h-full w-full rounded-[36px] border ${
+                        isDark
+                          ? 'border-white/20 bg-black/20 text-white/60'
+                          : 'border-black/10 bg-white text-[#8b7b95]'
+                      } ${reduceEffects ? '' : 'backdrop-blur-sm shadow-[0_10px_35px_rgba(0,0,0,0.15)]'}`}
+                    >
+                      <AssetStatus isDark={isDark}>Loading sculpture</AssetStatus>
+                    </div>
+                  }
+                >
+                  <EggCanvas pointerRef={pointerRef} isDark={isDark} />
+                </Suspense>
+              </AssetErrorBoundary>
               <p
                 className={`mt-3 mb-5 text-center text-[0.58rem] uppercase tracking-[0.32em] sm:mt-4 sm:mb-0 ${
                   isDark ? 'text-white/60' : 'text-[#1b1a1e]/55'
@@ -204,7 +232,7 @@ const Hero = ({ pointer, isDark = false, reduceEffects = false }) => {
               {showScrubPrompt && (
                 <div
                   className={`pointer-events-none absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full border px-3 py-1.5 text-[0.58rem] font-semibold uppercase tracking-[0.25em] sm:hidden ${
-                    isBlinkingPrompt ? 'animate-pulse' : ''
+                    isBlinkingPrompt && !reduceEffects ? 'animate-pulse' : ''
                   } ${
                     isDark
                       ? 'border-white/40 bg-[#0f0f0f]/80 text-white'
@@ -216,13 +244,15 @@ const Hero = ({ pointer, isDark = false, reduceEffects = false }) => {
               )}
             </div>
           </div>
-          <div className={`w-full space-y-6 text-base leading-7 ${bodyText} sm:text-lg sm:leading-8 lg:w-3/5`}>
+          <div
+            className={`w-full space-y-6 text-base leading-7 ${bodyText} sm:text-lg sm:leading-8 lg:w-3/5`}
+          >
             <p>
               WavyThought is a creative studio built on curiosity, play, and the joy of making. We
               blend digital techniques with machines and materials to pull hidden patterns to the
-              surface - revealing more than meets the eye. Every piece carries layers, texture, and a
-              bit of the wobbling ideas that live in our heads until we carve, print, cut, or build
-              them into the world.
+              surface - revealing more than meets the eye. Every piece carries layers, texture, and
+              a bit of the wobbling ideas that live in our heads until we carve, print, cut, or
+              build them into the world.
             </p>
             <p>
               We create one-of-a-kind custom work, from small personal pieces to full room

@@ -9,14 +9,16 @@ const app = express()
 const port = process.env.PORT || 4000
 
 const allowedOrigins = process.env.CLIENT_ORIGIN
-  ? process.env.CLIENT_ORIGIN.split(',').map((origin) => origin.trim()).filter(Boolean)
+  ? process.env.CLIENT_ORIGIN.split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean)
   : []
 
 app.use(express.json())
 app.use(
   cors({
     origin: allowedOrigins.length ? allowedOrigins : '*',
-  }),
+  })
 )
 
 const emailConfigReady =

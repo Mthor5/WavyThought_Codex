@@ -5,11 +5,13 @@ WavyThought_Codex is WavyThought's creative studio website, built with React, Vi
 ## Features
 
 - Interactive 3D hero and a Lights Off toggle that updates the site's theme.
+- Pointer animation updates the sculpture without rerendering the homepage; model materials are prepared once and cleaned up when released.
 - Work carousel, See All gallery, and full-screen photo viewer.
 - Responsive WebP gallery previews that load as needed; the photo viewer retains the original images.
 - Separate homepage and shop bundles, with shop 3D viewers and product models loaded when their slides are opened.
 - Product galleries, sorting, Shopify purchasing for the sticker and lamp, and inquiry links for other concepts.
 - Shopify cart, account, and checkout controls.
+- Shared site controls and galleries with keyboard navigation, focus containment, loading feedback, and retry controls.
 - Web3Forms contact and newsletter forms, plus an optional Express and Nodemailer contact relay.
 
 ## Getting Started
@@ -25,9 +27,20 @@ To use the optional contact relay, configure `VITE_CONTACT_ENDPOINT` and the ser
 
 - Use Lights Off to switch the theme.
 - Browse the work carousel or open See All, then select a photo to view the original at full size.
+- Use Tab to reach gallery controls, Left/Right to change an open image or product slide, and Escape to close the current gallery. Closing an image opened from See All returns to that gallery.
 - Enter your name, email, and message in the contact form. Use the separate newsletter form to sign up for updates.
-- Open `/shop` to browse and sort products, select gallery photos or 3D slides, and use the viewer's reset control.
+- Open `/shop` to browse and sort products and select gallery photos or 3D slides. Drag a 3D model to orbit its center, scroll or pinch to zoom, and use Reset View to restore its starting view. The lamp rotates around its body center.
 - Select a Shopify product variant and add it to the cart to continue to checkout, or use a concept's inquiry link.
+
+## Code Maintenance
+
+Product catalog and asset mapping, live pricing, Shopify purchase controls, sorting, and gallery UI are separate modules under `src/shop/`. The Shopify client in `src/lib/` shares one cart across purchase controls. Shared navigation, footer, status, and dialog components live under `src/components/`.
+
+Run `npm run lint` to check code issues, `npm run format` to apply the project's formatting, and `npm run format:check` to verify it. Prettier is pinned in the development dependencies, with two-space indentation, single quotes, and no semicolons. Site focus styles and shared typography are defined in `src/index.css`.
+
+Run `node --test src/lib/modelView.test.js` to check model centering, camera framing, and reset behavior. Product-specific 3D pivots are set in the shop catalog.
+
+The site respects reduced-motion preferences for the hero, banner, and scrolling. Check both themes and mobile layouts when changing shared components.
 
 ## Gallery Previews
 
