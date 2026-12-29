@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import { readdir, readFile, stat } from 'node:fs/promises'
 import { test } from 'node:test'
+import sharp from 'sharp'
+import { feedUrl } from '../server/productFeed.js'
+import { pricedProducts } from '../src/lib/storefrontProducts.js'
 import { sanitizeJpeg } from './sanitize-photos.mjs'
 
 const origin = 'https://www.wavythought.com'
@@ -111,6 +114,23 @@ test('the image sitemap and guide cover the portfolio and all shop galleries', a
   }
 })
 
+test('agents can follow the shop and guide to live offers for purchasable items only', async () => {
+  const guide = await read('llms.txt')
+  assert.ok(guide.includes('](' + feedUrl + ')'))
+  assert.ok(shop.includes(`rel="alternate" type="application/ld+json" href="${feedUrl}"`))
+  const graph = JSON.parse(shop.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1])
+  const page = graph['@graph'].find((node) => node['@type'] === 'CollectionPage')
+  const products = page.mainEntity.itemListElement.filter((entry) => entry.item?.subjectOf)
+  assert.deepEqual(
+    products.map((p) => p.url).sort(),
+    pricedProducts.map(({ conceptId }) => origin + '/shop#' + conceptId).sort()
+  )
+  for (const product of products) {
+    assert.equal(product.item.subjectOf['@id'], feedUrl)
+    assert.equal(product.item['@id'], product.url)
+  }
+})
+
 test('full-size public gallery and shop JPEGs are already stripped of private metadata', async () => {
   for (const folder of ['dist/Work Samples', 'dist/assets']) {
     const files = (await readdir(folder, { recursive: true })).filter((name) =>
@@ -120,6 +140,8 @@ test('full-size public gallery and shop JPEGs are already stripped of private me
     for (const name of files) {
       const bytes = await readFile(`${folder}/${name}`)
       assert.ok(bytes.equals(sanitizeJpeg(bytes)), `Unsanitized photo: ${name}`)
+      const { width, height } = await sharp(bytes).metadata()
+      assert.ok(Math.max(width, height) <= 2400, `Oversized photo: ${name}`)
     }
   }
 })

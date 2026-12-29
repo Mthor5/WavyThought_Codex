@@ -1,3 +1,6 @@
+// Bump when the build's gallery encoding changes, including JPEGs cached by Vercel.
+export const galleryPhotoVersion = 'web1'
+
 export const workSamples = [
   { file: 'airtag keychain.JPEG', alt: 'Gray AirTag keychain with raised contours, held outdoors' },
   { file: 'blazers 00.JPEG', alt: 'Faceted wooden Trail Blazers logo on a CNC router bed' },

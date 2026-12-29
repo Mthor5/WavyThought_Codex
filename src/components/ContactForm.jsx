@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
+import { createFormClient } from '../lib/formClient'
 
 const initialFormValues = {
   name: '',
@@ -6,48 +7,23 @@ const initialFormValues = {
   message: '',
 }
 
-const WEB3FORMS_ENDPOINT = 'https://api.web3forms.com/submit'
 const DEFAULT_NEWSLETTER_ACCESS_KEY = 'c33f1cf1-691e-462d-b2f8-0d0c9cd51de2'
 const INQUIRY_WEB3FORMS_ACCESS_KEY = 'eef31bbf-67da-4210-adcd-5d2be7f62622'
 
 // Keep the existing routing: the configurable Web3Forms key receives signups.
-const newsletterAccessKey = (
-  import.meta.env.VITE_WEB3FORMS_ACCESS_KEY || DEFAULT_NEWSLETTER_ACCESS_KEY
-).trim()
-const useWeb3Forms =
-  import.meta.env.VITE_CONTACT_PROVIDER !== 'relay' && Boolean(newsletterAccessKey)
-const fallbackEndpoint = import.meta.env.VITE_CONTACT_ENDPOINT || '/api/contact'
+const { sendInquiry, subscribe } = createFormClient({
+  inquiryKey: INQUIRY_WEB3FORMS_ACCESS_KEY,
+  newsletterKey: import.meta.env.VITE_WEB3FORMS_ACCESS_KEY?.trim() || DEFAULT_NEWSLETTER_ACCESS_KEY,
+  relayEndpoint:
+    import.meta.env.VITE_CONTACT_PROVIDER === 'relay'
+      ? import.meta.env.VITE_CONTACT_ENDPOINT || '/api/contact'
+      : undefined,
+})
 
 // A prerendered form can only submit after React attaches its handlers.
 const subscribeToHydration = () => () => {}
 const clientReady = () => true
 const serverReady = () => false
-
-const postForm = async (body) => {
-  const headers = { Accept: 'application/json' }
-  if (!useWeb3Forms) headers['Content-Type'] = 'application/json'
-  const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), 30000)
-
-  try {
-    const response = await fetch(useWeb3Forms ? WEB3FORMS_ENDPOINT : fallbackEndpoint, {
-      method: 'POST',
-      headers,
-      body: useWeb3Forms ? body : JSON.stringify(body),
-      signal: controller.signal,
-    })
-    const result = await response.json().catch(() => null)
-    if (!response.ok || result?.success !== true) {
-      throw new Error('Submission not confirmed')
-    }
-  } catch {
-    throw new Error(
-      'We couldn’t confirm delivery. Please try again or email hello@wavythought.com.'
-    )
-  } finally {
-    clearTimeout(timeout)
-  }
-}
 
 const ContactForm = ({ isDark = false, reduceEffects = false }) => {
   const interactive = useSyncExternalStore(subscribeToHydration, clientReady, serverReady)
@@ -80,17 +56,12 @@ const ContactForm = ({ isDark = false, reduceEffects = false }) => {
   const handleSubmit = async (event) => {
     event.preventDefault()
     if (status === 'loading') return
-    if (!formValues.name.trim() || !formValues.email.trim() || !formValues.message.trim()) {
-      setStatus('error')
-      setFeedback('Please complete every field before sending your note.')
-      return
-    }
 
     setStatus('loading')
     setFeedback('Sending your message...')
 
     try {
-      await postForm(useWeb3Forms ? inquiryPayload() : formValues)
+      await sendInquiry(formValues)
       setStatus('success')
       setFeedback('Thank you for the wave! We will respond shortly.')
       setFormValues(initialFormValues)
@@ -98,20 +69,6 @@ const ContactForm = ({ isDark = false, reduceEffects = false }) => {
       setStatus('error')
       setFeedback(error.message || 'Unable to send your message right now. Please try again soon.')
     }
-  }
-
-  const inquiryPayload = () => {
-    const payload = new FormData()
-    payload.append('access_key', INQUIRY_WEB3FORMS_ACCESS_KEY)
-    payload.append('apikey', INQUIRY_WEB3FORMS_ACCESS_KEY)
-    payload.append('from_name', 'WavyThought Website')
-    payload.append('subject', `New inquiry from ${formValues.name}`)
-    payload.append('reply_to', formValues.email)
-    payload.append('name', formValues.name)
-    payload.append('email', formValues.email)
-    payload.append('message', formValues.message)
-
-    return payload
   }
 
   const handleSubscribeChange = (event) => {
@@ -125,20 +82,11 @@ const ContactForm = ({ isDark = false, reduceEffects = false }) => {
   const handleSubscribeSubmit = async (event) => {
     event.preventDefault()
     if (subscribeStatus === 'loading') return
-    if (!subscribeEmail.trim()) {
-      setSubscribeStatus('error')
-      setSubscribeFeedback('Please enter an email to subscribe.')
-      return
-    }
 
     setSubscribeStatus('loading')
     setSubscribeFeedback('Adding you to the wave list...')
     try {
-      await postForm(
-        useWeb3Forms
-          ? newsletterPayload()
-          : { email: subscribeEmail, subscribe: true, newsletterOnly: true }
-      )
+      await subscribe(subscribeEmail)
       setSubscribeStatus('success')
       setSubscribeFeedback('Thanks! We received your signup request.')
       setSubscribeEmail('')
@@ -148,19 +96,6 @@ const ContactForm = ({ isDark = false, reduceEffects = false }) => {
         error.message || 'Unable to add you right now. Please try again shortly.'
       )
     }
-  }
-
-  const newsletterPayload = () => {
-    const payload = new FormData()
-    payload.append('access_key', newsletterAccessKey)
-    payload.append('apikey', newsletterAccessKey)
-    payload.append('from_name', 'WavyThought Newsletter')
-    payload.append('subject', 'Newsletter opt-in')
-    payload.append('reply_to', subscribeEmail)
-    payload.append('email', subscribeEmail)
-    payload.append('subscribe', 'Newsletter signup only')
-
-    return payload
   }
 
   return (

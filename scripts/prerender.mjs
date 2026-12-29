@@ -1,12 +1,15 @@
 import { copyFile, readFile, stat, writeFile } from 'node:fs/promises'
 import { build } from 'vite'
-import { sanitizePhotos } from './sanitize-photos.mjs'
+import { feedName, feedUrl, origin } from '../server/productFeed.js'
+import { pricedProducts } from '../src/lib/storefrontProducts.js'
+import { conceptCatalog } from '../src/shop/concepts.js'
+import { optimizeGalleryPhotos } from './optimize-gallery.mjs'
 
-// Clean only Vite's published copies. Keep the source images untouched.
-await sanitizePhotos('dist')
+// Optimize only Vite's published copies. Keep the source images untouched.
+await optimizeGalleryPhotos('dist')
 
 // Use Vite's production asset URLs on both sides of hydration. The renderer
-// stays out of dist, so Vercel only serves static files.
+// stays out of dist. Only the product feed needs a server at request time.
 await build({
   build: {
     ssr: 'src/entry-server.jsx',
@@ -16,11 +19,18 @@ await build({
 })
 const { render, concepts, portfolio } = await import('../dist-ssr/entry-server.js')
 const template = await readFile('dist/index.html', 'utf8')
-const origin = 'https://www.wavythought.com'
 const home = origin + '/'
 const shop = origin + '/shop'
+const shopProducts = new Set(pricedProducts.map(({ conceptId }) => conceptId))
 const imageSitemap = origin + '/image-sitemap.xml'
 const imageUrl = ({ src }) => new URL(src, home).href
+for (const id of shopProducts) {
+  const image = conceptCatalog.find((concept) => concept.id === id)?.feedImage
+  const gallery = concepts.find((concept) => concept.id === id)?.images
+  if (!image || !gallery?.some(({ src }) => src === image)) {
+    throw new Error(`Missing gallery preview for product feed entry ${id}`)
+  }
+}
 const pages = [
   {
     path: '/',
@@ -61,6 +71,13 @@ const website = {
   name: organization.name,
   publisher: { '@id': organization['@id'] },
 }
+const feed = {
+  '@type': 'DataFeed',
+  '@id': feedUrl,
+  url: feedUrl,
+  name: feedName,
+  encodingFormat: 'application/ld+json',
+}
 const catalog = {
   '@type': 'ItemList',
   name: 'Shop Experiments',
@@ -70,6 +87,11 @@ const catalog = {
     url: shop + '#' + id,
     name: title,
     description: blurb,
+    // Keep prices out of long-lived HTML. The linked feed identifies each
+    // purchasable product by this same URL and publishes its variant offers.
+    ...(shopProducts.has(id) && {
+      item: { '@id': shop + '#' + id, name: title, subjectOf: { '@id': feedUrl } },
+    }),
     image: images.map((photo) => ({
       '@type': 'ImageObject',
       contentUrl: imageUrl(photo),
@@ -91,8 +113,14 @@ const head = ({ path, title, description, image, alt }) => {
     isPartOf: { '@id': website['@id'] },
     mainEntity: isShop ? catalog : { '@id': organization['@id'] },
   }
-  const metadata = { '@context': 'https://schema.org', '@graph': [organization, website, page] }
+  const graph = [organization, website, page]
+  if (isShop) graph.push(feed)
+  const metadata = { '@context': 'https://schema.org', '@graph': graph }
+  const productLink = isShop
+    ? `<link rel="alternate" type="application/ld+json" href="${feedUrl}" title="${feed.name}" />`
+    : ''
   return `<link rel="canonical" href="${url}" />
+    ${productLink}
     <meta name="description" content="${escape(description)}" />
     <meta name="robots" content="index,follow,max-image-preview:large" />
     <meta property="og:site_name" content="WavyThought" />
@@ -169,6 +197,9 @@ const imageLink = (photo) => `- [${photo.alt}](${imageUrl(photo)})`
 const shopLinks = concepts.map(({ id, title, blurb, images }) =>
   [
     `- [${title}](${shop}#${id}) - ${blurb}`,
+    shopProducts.has(id)
+      ? '  - Check the product feed for current options.'
+      : '  - Custom inquiry only. Gallery images are examples of studio work.',
     ...images.map((photo) => '  ' + imageLink(photo)),
   ].join('\n')
 )
@@ -184,6 +215,7 @@ await writeFile(
 - [Portfolio](${home}#work) - Work samples.
 - [Custom commissions](${home}#contact) - Contact the studio at hello@wavythought.com.
 - [Shop experiments](${shop}) - Check current prices and purchase options in the shop. Contact the studio about custom orders.
+- [Product feed](${feedUrl}) - Shopify variant prices and availability in JSON-LD. Check the expiry time before quoting an offer. If the feed is unavailable or expired, confirm in the shop.
 - [Image sitemap](${imageSitemap}) - Portfolio and shop gallery images by page.
 
 ## Shop experiments

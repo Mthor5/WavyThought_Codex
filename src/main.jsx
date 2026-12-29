@@ -1,6 +1,12 @@
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import './index.css'
 import Site from './Site'
+import { canMeasure } from './lib/measurement'
+
+if (import.meta.env.PROD && canMeasure(window.location, navigator)) {
+  // Analytics is optional. Loading it must never delay opening the shop or a gallery.
+  import('./lib/startMeasurement').catch(() => {})
+}
 
 const root = document.getElementById('root')
 const path = window.location.pathname.replace(/\/+$/, '')

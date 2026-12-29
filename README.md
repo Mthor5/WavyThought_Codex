@@ -8,17 +8,19 @@ WavyThought_Codex is WavyThought's creative studio website, built with React, Vi
 - Interactive 3D hero and a Lights Off toggle that updates the site's theme.
 - Pointer animation updates the sculpture without rerendering the homepage; model materials are prepared once and cleaned up when released.
 - Work carousel, See All gallery, and full-screen photo viewer.
-- Responsive WebP gallery previews that load as needed; the photo viewer retains the original images.
+- Responsive WebP previews and optimized large gallery photos that load as needed.
 - Separate homepage and shop bundles, with shop 3D viewers and product models loaded when their slides are opened.
 - Product galleries, sorting, Shopify purchasing for the sticker and lamp, and inquiry links for other concepts.
 - Shopify cart, account, and checkout controls.
+- A read-only [product feed](https://www.wavythought.com/api/products) for the shop's purchasable items. Each variant has a price, currency and availability.
+- Production-only Vercel Web Analytics and Speed Insights for the homepage and shop.
 - Shared site controls and galleries with keyboard navigation, focus containment, loading feedback, and retry controls.
 - Web3Forms contact and newsletter forms, plus an optional Express and Nodemailer contact relay.
 
 ## Getting Started
 
 1. Install dependencies with `npm install`.
-2. Review `.env.example` and configure `.env` for your environment. `VITE_WEB3FORMS_ACCESS_KEY` is the public newsletter key. Inquiries retain their separate Web3Forms destination. SMTP credentials are needed only if you use the optional contact relay.
+2. The default site runs without a local settings file. To override settings, copy `.env.example` to `.env.local`, which Git ignores. `VITE_WEB3FORMS_ACCESS_KEY` is the public newsletter key. Inquiries retain their separate Web3Forms destination. SMTP credentials are needed only if you use the optional contact relay.
 3. Run `npm run dev` and open the Vite URL printed in the terminal. Visit `/shop` to preview the shop.
 4. Build with `npm run build`, then use `npm run preview` to check the production build locally.
 
@@ -40,7 +42,7 @@ Product catalog and asset mapping, live pricing, Shopify purchase controls, sort
 
 Run `npm run lint` to check code issues, `npm run format` to apply the project's formatting, and `npm run format:check` to verify it. Prettier is pinned in the development dependencies, with two-space indentation, single quotes, and no semicolons. Site focus styles and shared typography are defined in `src/index.css`.
 
-Run `npm test` to check photo metadata removal, model centering, camera framing, and reset behavior. Product-specific 3D pivots are set in the shop catalog. After a production build, run `npm run test:pages` to verify the rendered pages, previews and discovery files.
+Run `npm test` to check source photo privacy, gallery optimization, model centering, forms, purchase controls, the product feed and measurement filters. The tests use simulated submissions and purchases. Product-specific 3D pivots are set in the shop catalog. After a production build, run `npm run test:pages` to verify the rendered pages, published photos and discovery files.
 
 The site respects reduced-motion preferences for the hero, banner, and scrolling. Check both themes and mobile layouts when changing shared components.
 
@@ -48,7 +50,9 @@ The site respects reduced-motion preferences for the hero, banner, and scrolling
 
 Run `python scripts/generate_site_previews.py` with Pillow to refresh the responsive logos, decorative artwork and product graphics. Run `node scripts/optimize_sticker.mjs` to rebuild the lightweight sticker model from the original CAD export. These generated assets are checked in.
 
-The original portfolio photos remain in `public/Work Samples/`. Checked-in 480px and 960px WebP previews live in `public/work-previews/`, so building the site does not require Python. The production build strips location metadata from the full-size JPEG copies in `dist/Work Samples/` and `dist/assets/` without changing the source images. Deploy the output of `npm run build` to include this protection.
+Keep camera originals outside this public repository. Store only metadata-cleaned, full-resolution photos in `public/Work Samples/` and `src/assets/products/`. Run `npm test` before committing. Publishing a clean replacement leaves earlier versions in Git history. Checked-in 480px and 960px WebP previews live in `public/work-previews/`, so building the site does not require Python.
+
+The production build sanitizes the gallery copies again and uses Sharp to generate JPEGs up to 2400 pixels on the long edge. It respects orientation, preserves color profiles and avoids upscaling. Re-encoded images use standard progressive JPEG without auxiliary HDR frames. Bump `galleryPhotoVersion` in `src/lib/workSamples.js` when changing the encoder settings so returning visitors receive the new files.
 
 After changing original photos, regenerate the previews with `python scripts/generate_work_previews.py`. The script requires Pillow, preserves the originals, and checks image dimensions and filename collisions. Keep the portfolio filenames and captions in `src/lib/workSamples.js` aligned with the originals. Add shop-specific previews and captions in `src/shop/catalog.js`.
 
@@ -63,3 +67,7 @@ The image sitemap and AI guide use the 960px WebP previews. Shared photos reuse 
 Vercel is connected to the repository's `main` branch. Pushing a commit to `main` triggers a deployment. Commit source changes and any generated gallery previews; Vercel builds the site with `npm run build` and serves the resulting `dist` directory. Local build output does not need to be committed.
 
 `scripts/prerender.mjs` builds the two pages and generates `robots.txt`, `sitemap.xml`, `image-sitemap.xml` and `llms.txt`. Vercel serves `shop.html` at `/shop` and returns a 404 for unknown paths. The short domain redirects to the same path on `www.wavythought.com`. DNS and certificate management are separate from the build. The optional Express contact relay is hosted separately.
+
+Vercel also deploys `api/products.js` as a function. Both Vite servers expose the same endpoint at `/api/products`. It reads the two configured Shopify products, omits custom concepts, and caches offers for up to five minutes. It returns a temporary error when current stock cannot be verified. A host that only serves `dist` would need to provide this function separately.
+
+Web Analytics records page views and Speed Insights measures real page loads on `www.wavythought.com`. The site excludes preview URLs, query parameters, fragments, custom events and browsers signaling Do Not Track or Global Privacy Control. It does not send form entries or checkout details to these tools.

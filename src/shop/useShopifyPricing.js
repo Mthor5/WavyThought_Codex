@@ -1,14 +1,19 @@
 import { useEffect, useState } from 'react'
-import { SHOPIFY_BUY_BUTTON_CONFIG } from '../config/shopify'
+import { pricedProducts, queryStorefrontProducts } from '../lib/storefrontProducts'
 
-const productMounts = SHOPIFY_BUY_BUTTON_CONFIG.productMounts || []
-const pricedProducts = productMounts
-  .filter((entry) => entry?.conceptId && entry?.productId)
-  .map(({ conceptId, productId }) => ({
-    conceptId,
-    productGid: productId.startsWith('gid://') ? productId : `gid://shopify/Product/${productId}`,
-  }))
-const productIds = [...new Set(pricedProducts.map(({ productGid }) => productGid))]
+const priceQuery = `
+  query GetProductPrices($ids: [ID!]!) {
+    nodes(ids: $ids) {
+      ... on Product {
+        id
+        priceRange {
+          minVariantPrice { amount currencyCode }
+          maxVariantPrice { amount currencyCode }
+        }
+      }
+    }
+  }
+`
 const loadingPrices = Object.fromEntries(
   pricedProducts.map(({ conceptId }) => [conceptId, { status: 'loading' }])
 )
@@ -31,8 +36,7 @@ const useShopifyPricing = () => {
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
-    const { domain, storefrontAccessToken } = SHOPIFY_BUY_BUTTON_CONFIG
-    if (productIds.length === 0) return
+    if (pricedProducts.length === 0) return
     const controller = new AbortController()
     let cancelled = false
     const timeout = setTimeout(() => controller.abort(), 15000)
@@ -44,36 +48,8 @@ const useShopifyPricing = () => {
     const loadPricing = async () => {
       const byProduct = new Map()
       try {
-        if (!domain || !storefrontAccessToken) throw new Error('Shopify is not configured')
-        const response = await fetch(`https://${domain}/api/2026-10/graphql.json`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Shopify-Storefront-Access-Token': storefrontAccessToken,
-          },
-          body: JSON.stringify({
-            query: `
-              query GetProductPrices($ids: [ID!]!) {
-                nodes(ids: $ids) {
-                  ... on Product {
-                    id
-                    priceRange {
-                      minVariantPrice { amount currencyCode }
-                      maxVariantPrice { amount currencyCode }
-                    }
-                  }
-                }
-              }
-            `,
-            variables: { ids: productIds },
-          }),
-          signal: controller.signal,
-        })
-        if (!response.ok) throw new Error(`Shopify pricing returned ${response.status}`)
-        const result = await response.json()
-        if (!Array.isArray(result.data?.nodes)) throw new Error('Shopify pricing is unavailable')
-
-        for (const product of result.data.nodes) {
+        const products = await queryStorefrontProducts(priceQuery, controller.signal)
+        for (const product of products) {
           const minimum = product?.priceRange?.minVariantPrice
           const maximum = product?.priceRange?.maxVariantPrice
           if (!product?.id || !minimum?.amount || !maximum?.amount) continue

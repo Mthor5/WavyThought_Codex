@@ -93,7 +93,7 @@ export function sanitizeJpeg(source) {
   return Buffer.concat(chunks)
 }
 
-export async function sanitizePhotos(directory) {
+export async function sanitizePhotos(directory, transform) {
   for (const folder of ['Work Samples', 'assets']) {
     const path = join(directory, folder)
     for (const name of await readdir(path, { recursive: true })) {
@@ -101,7 +101,8 @@ export async function sanitizePhotos(directory) {
       const file = join(path, name)
       const source = await readFile(file)
       const clean = sanitizeJpeg(source)
-      if (!source.equals(clean)) await writeFile(file, clean)
+      const output = transform ? await transform(clean) : clean
+      if (!source.equals(output)) await writeFile(file, output)
     }
   }
 }

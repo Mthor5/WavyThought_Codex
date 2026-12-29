@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import AssetStatus from './AssetStatus'
 import GalleryControl from './GalleryControl'
 import GalleryDialog from './GalleryDialog'
-import { workSamples } from '../lib/workSamples'
+import { galleryPhotoVersion, workSamples } from '../lib/workSamples'
 
 const getWorkPreview = ({ previewBase }, attempt = 0) => {
   const query = attempt ? `?retry=${attempt}` : ''
@@ -107,7 +107,7 @@ const LightboxImage = ({ sample, isDark }) => {
       className={`relative w-full ${status === 'ready' ? '' : 'min-h-[min(40vh,calc(100dvh-176px))]'}`}
     >
       <img
-        src={`/Work Samples/${sample.file}${attempt ? `?retry=${attempt}` : ''}`}
+        src={`/Work Samples/${encodeURIComponent(sample.file)}?v=${galleryPhotoVersion}${attempt ? `&retry=${attempt}` : ''}`}
         alt={sample.alt}
         className={`mx-auto max-h-[min(75vh,calc(100dvh-176px))] rounded-[24px] object-contain ${status === 'ready' ? '' : 'invisible'}`}
         decoding="async"
