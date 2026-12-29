@@ -11,6 +11,12 @@ const read = (file) => readFile('dist/' + file, 'utf8')
 const home = await read('index.html')
 const shop = await read('shop.html')
 
+test('browser tabs show only the WavyThought brand on every page', async () => {
+  for (const html of [home, shop, await read('404.html')]) {
+    assert.deepEqual(html.match(/<title>.*?<\/title>/gs), ['<title>WavyThought</title>'])
+  }
+})
+
 test('both pages expose navigable, distinct content without running JavaScript', () => {
   const descriptions = new Set()
   for (const [path, html] of [
