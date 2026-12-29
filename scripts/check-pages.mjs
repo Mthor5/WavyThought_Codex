@@ -17,6 +17,24 @@ test('browser tabs show only the WavyThought brand on every page', async () => {
   }
 })
 
+test('studio and shop share accessible navigation and the current copyright year', () => {
+  for (const [path, html] of [
+    ['/', home],
+    ['/shop', shop],
+  ]) {
+    const nav = html.match(/<nav [^>]*aria-label="Main"[^>]*>.*?<\/nav>/s)?.[0]
+    assert.ok(nav)
+    assert.ok(nav.includes('href="' + path + '" aria-current="page"'))
+    assert.equal(nav.match(/aria-current="page"/g)?.length, 1)
+    for (const href of ['/', '/shop', '#work', '#contact']) {
+      const target = path === '/shop' && href.startsWith('#') ? '/' + href : href
+      assert.ok(nav.includes('href="' + target + '"'))
+    }
+    assert.ok(html.includes('© <span>' + new Date().getFullYear() + '</span> WavyThought LLC.'))
+    assert.ok(html.includes('id="top"'))
+  }
+})
+
 test('both pages expose navigable, distinct content without running JavaScript', () => {
   const descriptions = new Set()
   for (const [path, html] of [

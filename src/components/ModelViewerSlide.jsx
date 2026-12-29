@@ -73,9 +73,6 @@ const ModelViewerSlide = ({ src, pivot, isDark = false }) => {
     resetViewRef.current = reset
   }, [])
 
-  const overlayButtonClass = isDark
-    ? 'border-white/40 text-white/80 hover:bg-white/15'
-    : 'border-[#1f1b1f]/30 text-[#1f1b1f] hover:bg-white/90'
   return (
     <div className="relative h-full w-full bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.1),transparent)]">
       <AssetErrorBoundary
@@ -113,7 +110,7 @@ const ModelViewerSlide = ({ src, pivot, isDark = false }) => {
       <button
         type="button"
         onClick={() => resetViewRef.current?.()}
-        className={`pointer-events-auto absolute bottom-3 right-3 rounded-full border px-4 py-2 text-[0.55rem] font-semibold uppercase tracking-[0.35em] backdrop-blur transition ${overlayButtonClass}`}
+        className="wt-control wt-label pointer-events-auto absolute bottom-3 right-3 px-4"
       >
         Reset View
       </button>

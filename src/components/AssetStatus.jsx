@@ -15,7 +15,7 @@ const AssetStatus = ({ isDark = false, children, error = false, onRetry, retryTa
           closeButton?.focus({ preventScroll: true })
           onRetry(event)
         }}
-        className={`site-control rounded-full border px-5 py-2 text-xs font-semibold uppercase tracking-[0.2em] transition ${isDark ? 'border-white/40 hover:bg-white/15' : 'border-[#1f1b1f]/30 hover:bg-white/90'}`}
+        className="wt-button wt-button--outline"
       >
         Try again
       </button>

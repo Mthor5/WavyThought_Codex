@@ -1,44 +1,53 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 
-const useLights = ({ bodyClass = 'lights-off', syncBodyClass = true } = {}) => {
-  // The first render matches the static page. Then follow the visitor's theme.
-  const [lightsOff, setLightsOff] = useState(false)
-  useEffect(() => {
-    if (!syncBodyClass || typeof document === 'undefined' || !bodyClass) return undefined
-    const { body } = document
-    if (!body) return undefined
-    body.classList.toggle(bodyClass, lightsOff)
-    return () => {
-      body.classList.remove(bodyClass)
-    }
-  }, [lightsOff, syncBodyClass, bodyClass])
+const themeKey = 'wavythought-theme'
+const scheme = globalThis.window?.matchMedia('(prefers-color-scheme: dark)')
+let memoryTheme
 
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined
-    const colorSchemeQuery = window.matchMedia('(prefers-color-scheme: dark)')
-    const handleColorSchemeChange = (event) => {
-      setLightsOff(event.matches)
-    }
-    handleColorSchemeChange(colorSchemeQuery)
-    if (typeof colorSchemeQuery.addEventListener === 'function') {
-      colorSchemeQuery.addEventListener('change', handleColorSchemeChange)
-      return () => colorSchemeQuery.removeEventListener('change', handleColorSchemeChange)
-    }
-    colorSchemeQuery.addListener(handleColorSchemeChange)
-    return () => {
-      colorSchemeQuery.removeListener(handleColorSchemeChange)
-    }
-  }, [])
-
-  const toggleLights = useCallback(() => {
-    setLightsOff((prev) => !prev)
-  }, [])
-
-  return {
-    lightsOff,
-    setLightsOff,
-    toggleLights,
+const readTheme = () => {
+  if (memoryTheme !== undefined) return memoryTheme
+  try {
+    const saved = window.localStorage.getItem(themeKey)
+    if (saved === 'dark' || saved === 'light') return saved === 'dark'
+  } catch {
+    // Storage can be unavailable in private browsing.
   }
+  return scheme.matches
+}
+
+const subscribe = (sync) => {
+  scheme.addEventListener('change', sync)
+  window.addEventListener('storage', sync)
+  window.addEventListener(themeKey, sync)
+  return () => {
+    scheme.removeEventListener('change', sync)
+    window.removeEventListener('storage', sync)
+    window.removeEventListener(themeKey, sync)
+  }
+}
+
+const useLights = () => {
+  // Match the static page until browser preferences are available.
+  const lightsOff = useSyncExternalStore(subscribe, readTheme, () => false)
+
+  useEffect(() => {
+    document.body.classList.toggle('lights-off', lightsOff)
+    return () => document.body.classList.remove('lights-off')
+  }, [lightsOff])
+
+  const toggleLights = () => {
+    try {
+      window.localStorage.setItem(themeKey, lightsOff ? 'light' : 'dark')
+      memoryTheme = undefined
+    } catch {
+      // The switch still works for this page.
+      memoryTheme = !lightsOff
+    }
+    // Native storage events only fire in other tabs.
+    window.dispatchEvent(new Event(themeKey))
+  }
+
+  return { lightsOff, toggleLights }
 }
 
 export default useLights

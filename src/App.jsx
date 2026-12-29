@@ -3,18 +3,12 @@ import Hero from './components/Hero'
 import ShopifyCartGhost from './components/ShopifyCartGhost'
 import SiteControls from './components/SiteControls'
 import SiteFooter from './components/SiteFooter'
-import ScrollToTop from './components/ScrollToTop'
 import AssetErrorBoundary from './components/AssetErrorBoundary'
 import useLights from './hooks/useLights'
 import useReducedEffects from './hooks/useReducedEffects'
 
 import WorkSamples from './components/WorkSamples'
 import ContactForm from './components/ContactForm'
-
-const bannerMessage =
-  'New work and limited drops coming soon. Custom project requests are open via the form below.'
-const bannerTracks = [0, 1]
-const bannerSegments = [0, 1]
 
 const App = () => {
   const pointerRef = useRef({ x: 0, y: 0 })
@@ -38,18 +32,13 @@ const App = () => {
     pointerRef.current.y = 0
     if (pointerRef.current.visible) pointerRef.current.invalidate?.()
   }
-  const scrollToContact = (event) => {
-    event.preventDefault()
-    const contact = document.getElementById('contact')
-    contact?.focus({ preventScroll: true })
-    contact?.scrollIntoView({ behavior: reduceEffects ? 'instant' : 'smooth', block: 'start' })
-  }
-
   return (
     <>
       <ShopifyCartGhost />
       <div
-        className={`min-h-screen pt-24 sm:pt-20 ${lightsOff ? 'bg-[#1b1a20] text-white' : 'bg-[#fdfcfc] text-[#1f1b1f]'} transition-colors`}
+        className="wt-page"
+        id="top"
+        tabIndex={-1}
         onPointerMove={handlePointerMove}
         onPointerDown={handlePointerMove}
         onPointerLeave={resetPointer}
@@ -59,51 +48,13 @@ const App = () => {
         onTouchEnd={resetPointer}
         onTouchCancel={resetPointer}
       >
-        <SiteControls isDark={lightsOff} onToggleLights={toggleLights} />
-        <div
-          className={`site-top-banner flex fixed left-0 right-0 top-0 z-[60] w-full overflow-hidden text-xs uppercase tracking-[0.3em] transition ${lightsOff ? 'glass-panel-dark text-white' : 'glass-panel-light text-[#1f1b1f]'}`}
-        >
-          <a href="#contact" onClick={scrollToContact} className="flex-1 min-w-0">
-            <div className="banner-marquee" data-paused={motionPaused || reduceEffects}>
-              {bannerTracks.map((trackIndex) => (
-                <div
-                  key={`banner-track-${trackIndex}`}
-                  className={`banner-track ${trackIndex === 0 ? 'banner-track--lead' : 'banner-track--shadow'}`}
-                  aria-hidden={trackIndex !== 0}
-                >
-                  {bannerSegments.map((segmentIndex) => (
-                    <span
-                      key={`banner-segment-${trackIndex}-${segmentIndex}`}
-                      aria-hidden={trackIndex !== 0 || segmentIndex !== 0}
-                    >
-                      {bannerMessage}
-                    </span>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </a>
-          {!reduceEffects && (
-            <button
-              type="button"
-              className="flex w-11 shrink-0 items-center justify-center motion-reduce:hidden"
-              aria-label={
-                motionPaused ? 'Play banner and work carousel' : 'Pause banner and work carousel'
-              }
-              onClick={() => setMotionPaused((paused) => !paused)}
-            >
-              <svg
-                aria-hidden="true"
-                width="16"
-                height="16"
-                viewBox="0 0 16 16"
-                fill="currentColor"
-              >
-                <path d={motionPaused ? 'M4 2L14 8L4 14Z' : 'M3 2H6V14H3ZM10 2H13V14H10Z'} />
-              </svg>
-            </button>
-          )}
-        </div>
+        <SiteControls
+          isDark={lightsOff}
+          onToggleLights={toggleLights}
+          paused={motionPaused}
+          onPause={() => setMotionPaused((paused) => !paused)}
+          reduceEffects={reduceEffects}
+        />
         <main>
           <Hero pointerRef={pointerRef} isDark={lightsOff} reduceEffects={reduceEffects} />
           <AssetErrorBoundary isDark={lightsOff} label="work gallery">
@@ -117,8 +68,7 @@ const App = () => {
             <ContactForm isDark={lightsOff} reduceEffects={reduceEffects} />
           </AssetErrorBoundary>
         </main>
-        <SiteFooter isDark={lightsOff} />
-        <ScrollToTop isDark={lightsOff} reduceMotion={reduceEffects} />
+        <SiteFooter />
       </div>
     </>
   )

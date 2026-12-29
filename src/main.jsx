@@ -1,5 +1,8 @@
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import './index.css'
+// Prerendered pages need their layout even before the page's JavaScript loads.
+import './components/Gallery.css'
+import './components/ContactForm.css'
 import Site from './Site'
 import { canMeasure } from './lib/measurement'
 

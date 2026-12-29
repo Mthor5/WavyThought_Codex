@@ -1,0 +1,148 @@
+.work-carousel {
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.work-carousel::-webkit-scrollbar {
+  display: none;
+}
+
+.work-preview,
+.gallery-photo img,
+.shop-gallery-media {
+  border-radius: var(--media-radius);
+}
+
+.work-preview,
+.shop-gallery-media,
+.gallery-thumbnail {
+  background: var(--field);
+  border: var(--border);
+}
+
+.gallery-control.wt-control {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  flex: none;
+}
+
+.gallery-dialog {
+  --dialog-inset: clamp(12px, 2.5vw, 24px);
+  padding: var(--dialog-inset);
+  padding-top: max(var(--dialog-inset), env(safe-area-inset-top));
+  padding-bottom: max(var(--dialog-inset), env(safe-area-inset-bottom));
+  color: var(--ink);
+}
+
+.gallery-dialog::backdrop {
+  background: rgb(19 16 25 / 48%);
+}
+
+body.lights-off .gallery-dialog::backdrop {
+  background: rgb(4 3 7 / 76%);
+}
+
+.gallery-panel.wt-panel {
+  padding: var(--dialog-inset);
+  background: var(--paper);
+}
+
+.gallery-heading {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  text-align: center;
+  background: var(--paper);
+}
+
+.gallery-heading > :first-child {
+  grid-column: 2;
+  overflow-wrap: anywhere;
+}
+
+/* Keep the navigation outside the image so the entire 3D canvas responds to touch. */
+.gallery-stage {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  grid-template-areas:
+    'media media media'
+    'previous count next';
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.gallery-media {
+  grid-area: media;
+  min-width: 0;
+}
+
+.gallery-stage .gallery-control--previous {
+  grid-area: previous;
+}
+
+.gallery-stage .gallery-control--next {
+  grid-area: next;
+}
+
+.gallery-count {
+  grid-area: count;
+  text-align: center;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.gallery-photo {
+  height: clamp(160px, min(105vw, 78dvh), calc(100dvh - 4 * var(--dialog-inset) - 116px));
+}
+
+.shop-gallery-media {
+  width: min(100%, clamp(252px, 100dvh - 320px, 640px));
+  min-height: 0;
+}
+
+.shop-gallery-media button {
+  min-height: 44px;
+  font-size: 0.6875rem;
+  letter-spacing: 0.1em;
+}
+
+.gallery-thumbnail[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 2px var(--paper),
+    0 0 0 4px var(--ink);
+}
+
+@media (min-width: 768px) {
+  .gallery-stage {
+    grid-template-areas:
+      'previous media next'
+      '. count .';
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .gallery-dialog[open] .gallery-panel {
+    animation: gallery-open 180ms ease-out both;
+  }
+
+  @keyframes gallery-open {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .work-preview img,
+  .gallery-thumbnail img {
+    transition: transform 350ms ease-out;
+  }
+
+  .work-preview button:hover img,
+  .gallery-thumbnail:hover img {
+    transform: scale(1.035);
+  }
+}

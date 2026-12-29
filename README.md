@@ -5,7 +5,8 @@ WavyThought_Codex is WavyThought's creative studio website, built with React, Vi
 ## Features
 
 - The homepage and shop are rendered to complete HTML at build time. Each page has a canonical URL, sharing metadata and structured data. Both appear in the sitemap and the plain-text guide for agents.
-- Interactive 3D hero and a Lights Off toggle that updates the site's theme.
+- The homepage and shop share responsive navigation, typography, buttons, galleries and a footer with the current year.
+- The interactive 3D sculpture responds to pointer movement. The site follows the device theme until a visitor chooses light or dark mode.
 - Pointer animation updates the sculpture without rerendering the homepage; model materials are prepared once and cleaned up when released.
 - Work carousel, See All gallery, and full-screen photo viewer.
 - Responsive WebP previews and optimized large gallery photos that load as needed.
@@ -28,9 +29,10 @@ To use the optional contact relay, set `VITE_CONTACT_PROVIDER=relay`, configure 
 
 ## Controls
 
-- Use Lights Off to switch the theme.
-- Use the pause button on the banner to stop the banner and work carousel. The work strip can also be scrolled manually.
-- Browse the work carousel or open See All, then select a photo to view the original at full size.
+- Use Home, Shop, Work and Contact to navigate from either page. The arrow in the footer takes you back to the top.
+- Use Lights On or Lights Off (the sun or moon on phones) to switch themes. The browser remembers your choice across both pages when local storage is available.
+- Pause the announcement with the button at the top. On the homepage this also pauses the work carousel.
+- Use the carousel arrows, swipe or drag to browse work. Open See All to view the full collection and select a photo to enlarge it.
 - Use Tab to reach gallery controls, Left/Right to change an open image or product slide, and Escape to close the current gallery. Closing an image opened from See All returns to that gallery.
 - Enter your name, email, and message in the contact form. Use the separate newsletter form to sign up for updates.
 - Open `/shop` to browse and sort products and select gallery photos or 3D slides. Drag a 3D model to orbit its center, scroll or pinch to zoom, and use Reset View to restore its starting view. The lamp rotates around its body center.

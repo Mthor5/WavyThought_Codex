@@ -114,7 +114,7 @@ const EggModel = ({ pointerRef, scale = 310, prefersReducedMotion = false }) => 
 
     const pointerX = pointerRef?.current?.x ?? 0
     const pointerY = pointerRef?.current?.y ?? 0
-    const easing = Math.min(0.8, 0.25 * (1 + delta * 30))
+    const easing = 1 - Math.exp(-18 * Math.min(delta, 0.05))
     const targetRotY = BASE_ROTATION_Y + pointerX * 0.9
     const targetRotX = pointerY * 0.5
     object.rotation.y += (targetRotY - object.rotation.y) * easing
@@ -132,7 +132,16 @@ const EggModel = ({ pointerRef, scale = 310, prefersReducedMotion = false }) => 
     }
   })
 
-  return <primitive ref={group} object={prepared.scene} dispose={null} scale={fittedScale} />
+  return (
+    <primitive
+      ref={group}
+      object={prepared.scene}
+      dispose={null}
+      scale={fittedScale}
+      rotation={[0, BASE_ROTATION_Y, 0]}
+      position={[0, FLOAT_OFFSET_Y, 0]}
+    />
+  )
 }
 
 const SculptureLoadingStatus = ({ isDark }) => {

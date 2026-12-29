@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { mountShopifyProduct } from '../lib/shopifyClient'
 
-const ProductBuyButton = ({ productId, nodeId, isDark = false }) => {
+const ProductBuyButton = ({ productId, nodeId }) => {
   const hostRef = useRef(null)
   const [error, setError] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -21,19 +21,17 @@ const ProductBuyButton = ({ productId, nodeId, isDark = false }) => {
   }
 
   return (
-    <div className="w-full" aria-live="polite">
+    <div className="min-w-0 w-full" aria-live="polite">
       <div
         ref={hostRef}
         id={nodeId}
-        className="shopify-buy-button-host"
-        style={{ minHeight: '54px', overflow: 'visible', padding: '6px 0' }}
+        className="shopify-buy-button-host min-h-[46px] w-full"
+        hidden={error}
       />
       {error && (
-        <div
-          className={`space-y-2 text-center text-xs ${isDark ? 'text-white/70' : 'text-[#615167]'}`}
-        >
+        <div className="space-y-3 text-center text-sm text-[color:var(--muted)]">
           <p>Purchase controls could not load.</p>
-          <button type="button" className="underline underline-offset-4" onClick={retry}>
+          <button type="button" className="wt-button wt-button--outline w-full" onClick={retry}>
             Try again
           </button>
           <p>

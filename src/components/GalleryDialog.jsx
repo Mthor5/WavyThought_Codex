@@ -25,7 +25,7 @@ const lockBodyScroll = (body) => {
   }
 }
 
-const GalleryDialog = ({ open, onClose, labelledBy, children, className = '', isDark = false }) => {
+const GalleryDialog = ({ open, onClose, labelledBy, children, className = '' }) => {
   const dialogRef = useRef(null)
   const backdropPointerRef = useRef(false)
   const closingRef = useRef(false)
@@ -56,9 +56,7 @@ const GalleryDialog = ({ open, onClose, labelledBy, children, className = '', is
     <dialog
       ref={dialogRef}
       aria-labelledby={labelledBy}
-      className={`fixed inset-0 m-0 h-[100dvh] max-h-none w-screen max-w-none overflow-hidden border-0 bg-transparent px-3 py-10 text-inherit open:flex open:items-center open:justify-center sm:px-4 backdrop:backdrop-blur-sm ${
-        isDark ? 'backdrop:bg-[#050308]/65' : 'backdrop:bg-white/40'
-      }`}
+      className="gallery-dialog fixed inset-0 m-0 h-[100dvh] max-h-none w-screen max-w-none overflow-hidden border-0 bg-transparent open:flex open:items-center open:justify-center"
       onCancel={(event) => {
         event.preventDefault()
         event.stopPropagation()
@@ -114,7 +112,9 @@ const GalleryDialog = ({ open, onClose, labelledBy, children, className = '', is
         backdropPointerRef.current = false
       }}
     >
-      <div className={`relative min-h-0 max-h-full ${className}`}>{children}</div>
+      <div className={`wt-panel gallery-panel relative min-h-0 max-h-full w-full ${className}`}>
+        {children}
+      </div>
     </dialog>,
     document.body
   )

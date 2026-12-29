@@ -22,57 +22,63 @@ export const SHOPIFY_BUY_BUTTON_CONFIG = {
   ],
 }
 
+// Shopify renders in its own document, so it can't inherit the page's theme or controls.
+const font = "Nunito, 'Helvetica Neue', Arial, sans-serif"
+const ink = '#231828'
+const gradient = 'linear-gradient(105deg, #ffb765, #ff86b9 52%, #d397fb)'
+const buttonStyle = {
+  'box-sizing': 'border-box',
+  'min-height': '46px',
+  'font-family': font,
+  'font-size': '12px',
+  'font-weight': '800',
+  'line-height': '18px',
+  'text-transform': 'uppercase',
+  'letter-spacing': '0.15em',
+  'border-radius': '999px',
+  padding: '13px 12px',
+  border: '1px solid transparent',
+  'background-color': '#ff86b9',
+  'background-origin': 'border-box',
+  'background-image': gradient,
+  color: ink,
+  'box-shadow': 'none',
+  ':hover': {
+    color: ink,
+    'box-shadow': 'inset 0 0 0 24px rgba(255,255,255,0.15)',
+  },
+  ':focus': {
+    color: ink,
+    'box-shadow': 'inset 0 0 0 3px #231828, inset 0 0 0 5px #fff',
+  },
+}
+
+const fieldStyle = {
+  'box-sizing': 'border-box',
+  'font-family': font,
+  'font-size': '13px',
+  'line-height': '20px',
+  'letter-spacing': 'normal',
+  'text-transform': 'none',
+  'border-radius': '12px',
+  border: '1px solid #948695',
+  color: ink,
+  'background-color': '#fffcff',
+  ':focus': {
+    'box-shadow': 'inset 0 0 0 2px #7e337a',
+  },
+}
+
 export const SHOPIFY_PRODUCT_OPTIONS = {
   product: {
     styles: {
       product: {
-        '@media (min-width: 601px)': {
-          'max-width': 'calc(25% - 20px)',
-          'margin-left': '20px',
-          'margin-bottom': '50px',
-        },
-      },
-      button: {
-        'font-family': "Space Grotesk, 'Helvetica Neue', sans-serif",
-        'font-size': '13px',
-        'text-transform': 'uppercase',
-        'letter-spacing': '0.35em',
-        'border-radius': '999px',
-        'padding-top': '14px',
-        'padding-bottom': '14px',
-        'padding-left': '34px',
-        'padding-right': '34px',
         width: '100%',
-        border: '1px solid transparent',
-        'background-color': 'transparent',
-        'background-image':
-          'linear-gradient(120deg, rgba(255,190,120,0.95), rgba(255,110,175,0.92))',
-        color: '#1f1b1f',
-        'box-shadow': 'none',
-        transition: 'transform 200ms ease, opacity 200ms ease',
-        ':hover': {
-          transform: 'translateY(-1px)',
-          color: '#1f1b1f',
-        },
-        ':focus': {
-          color: '#1f1b1f',
-          'box-shadow': 'inset 0 0 0 3px #1f1b1f, inset 0 0 0 5px #fff',
-        },
+        'max-width': '100%',
+        margin: '0',
       },
-      quantityInput: {
-        'font-family': "Space Grotesk, 'Helvetica Neue', sans-serif",
-        'font-size': '13px',
-        'letter-spacing': '0.15em',
-        'text-transform': 'uppercase',
-        'border-radius': '999px',
-        'padding-top': '12px',
-        'padding-bottom': '12px',
-        'padding-left': '18px',
-        'padding-right': '18px',
-        border: '1px solid rgba(31,27,31,0.15)',
-        color: '#1f1b1f',
-        'background-color': 'rgba(255,255,255,0.9)',
-      },
+      button: { ...buttonStyle, width: '100%' },
+      quantityInput: { ...fieldStyle },
     },
     contents: {
       img: false,
@@ -85,36 +91,34 @@ export const SHOPIFY_PRODUCT_OPTIONS = {
   },
   option: {
     styles: {
-      // Shopify renders its controls in a separate document, outside the page theme.
+      // Pair the lamp choices while keeping the longer sticker sizes full width.
+      option: {
+        display: 'inline-block',
+        'vertical-align': 'top',
+        width: '100%',
+        ':first-child:nth-last-child(2)': { width: '47%', 'margin-right': '5%' },
+        ':nth-child(2):last-child': { width: '48%', 'margin-top': '0' },
+      },
       label: {
-        'font-size': '13px',
-        'font-weight': '600',
-        color: '#1f1b1f',
-        'background-color': '#fff3fa',
-        'border-radius': '999px',
-        padding: '3px 10px',
+        'font-family': font,
+        'font-size': '12px',
+        'font-weight': '700',
+        color: ink,
+        'background-color': '#f7f0f8',
+        'border-radius': '8px',
+        padding: '3px 8px',
         width: 'fit-content',
       },
       select: {
-        'font-family': "Space Grotesk, 'Helvetica Neue', sans-serif",
-        'font-size': '12px',
-        'letter-spacing': '0.03em',
-        'text-transform': 'uppercase',
-        'border-radius': '999px',
-        'padding-top': '12px',
-        'padding-bottom': '12px',
-        'padding-left': '12px',
-        'padding-right': '30px',
-        border: '1px solid rgba(31,27,31,0.2)',
-        'background-color': 'rgba(255,255,255,0.85)',
-        color: '#1f1b1f',
-        'box-shadow': '0 12px 30px rgba(31,27,31,0.12)',
-        ':focus': {
-          'box-shadow': 'inset 0 0 0 2px #7e337a',
-        },
+        ...fieldStyle,
+        width: '100%',
+        'min-height': '44px',
+        padding: '11px 28px 11px 12px',
+        'box-shadow': 'none',
       },
       wrapper: {
-        'border-radius': '999px',
+        'border-radius': '12px',
+        border: 'none',
         overflow: 'hidden',
         'background-color': 'transparent',
       },
@@ -129,42 +133,13 @@ export const SHOPIFY_PRODUCT_OPTIONS = {
     },
     styles: {
       product: {
-        'background-color': 'rgba(255,255,255,0.8)',
+        'background-color': '#ffffff',
         border: '1px solid rgba(31,27,31,0.15)',
-        'border-radius': '32px',
-        padding: '12px',
+        'border-radius': '24px',
+        padding: '16px',
       },
-      button: {
-        'font-family': "Space Grotesk, 'Helvetica Neue', sans-serif",
-        'font-size': '13px',
-        'text-transform': 'uppercase',
-        'letter-spacing': '0.35em',
-        'border-radius': '999px',
-        'padding-top': '14px',
-        'padding-bottom': '14px',
-        'padding-left': '34px',
-        'padding-right': '34px',
-        border: '1px solid transparent',
-        'background-color': 'transparent',
-        'background-image':
-          'linear-gradient(120deg, rgba(255,190,120,0.95), rgba(255,110,175,0.92))',
-        color: '#1f1b1f',
-        'box-shadow': 'none',
-      },
-      quantityInput: {
-        'font-family': "Space Grotesk, 'Helvetica Neue', sans-serif",
-        'font-size': '13px',
-        'letter-spacing': '0.15em',
-        'text-transform': 'uppercase',
-        'border-radius': '999px',
-        'padding-top': '12px',
-        'padding-bottom': '12px',
-        'padding-left': '18px',
-        'padding-right': '18px',
-        border: '1px solid rgba(31,27,31,0.15)',
-        color: '#1f1b1f',
-        'background-color': 'rgba(255,255,255,0.9)',
-      },
+      button: { ...buttonStyle },
+      quantityInput: { ...fieldStyle },
     },
     text: {
       button: 'Add to Cart',
@@ -175,37 +150,22 @@ export const SHOPIFY_PRODUCT_OPTIONS = {
       cart: {
         'background-color': '#ffffff',
         border: '1px solid rgba(31,27,31,0.12)',
-        'border-radius': '28px',
+        'border-radius': '24px',
         'box-shadow': '0 35px 70px rgba(31,27,31,0.18)',
       },
       footer: {
         'background-color': 'transparent',
       },
       title: {
-        'font-family': "Space Grotesk, 'Helvetica Neue', sans-serif",
-        'letter-spacing': '0.25em',
+        'font-family': font,
+        'letter-spacing': '0.15em',
         'text-transform': 'uppercase',
-        color: '#1f1b1f',
+        color: ink,
       },
       lineItems: {
         color: '#4b3a53',
       },
-      button: {
-        'font-family': "Space Grotesk, 'Helvetica Neue', sans-serif",
-        'font-size': '13px',
-        'text-transform': 'uppercase',
-        'letter-spacing': '0.35em',
-        'border-radius': '999px',
-        'padding-top': '14px',
-        'padding-bottom': '14px',
-        'padding-left': '34px',
-        'padding-right': '34px',
-        border: '1px solid transparent',
-        'background-color': 'transparent',
-        'background-image':
-          'linear-gradient(120deg, rgba(255,190,120,0.95), rgba(255,110,175,0.92))',
-        color: '#1f1b1f',
-      },
+      button: { ...buttonStyle },
     },
     text: {
       total: 'Subtotal',
@@ -215,17 +175,15 @@ export const SHOPIFY_PRODUCT_OPTIONS = {
   toggle: {
     styles: {
       toggle: {
-        'font-family': "Space Grotesk, 'Helvetica Neue', sans-serif",
-        'background-image':
-          'linear-gradient(120deg, rgba(255,190,120,0.95), rgba(255,110,175,0.92))',
+        'font-family': font,
+        'background-image': gradient,
         border: '1px solid transparent',
-        color: '#1f1b1f',
-        'text-transform': 'uppercase',
-        'letter-spacing': '0.3em',
+        color: ink,
       },
       count: {
         'font-size': '13px',
-        color: '#1f1b1f',
+        'font-weight': '700',
+        color: ink,
       },
     },
   },
