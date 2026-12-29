@@ -20,7 +20,7 @@ WavyThought_Codex is WavyThought's creative studio website, built with React, Vi
 ## Getting Started
 
 1. Install dependencies with `npm install`.
-2. The default site runs without a local settings file. To override settings, copy `.env.example` to `.env.local`, which Git ignores. `VITE_WEB3FORMS_ACCESS_KEY` is the public newsletter key. Inquiries retain their separate Web3Forms destination. SMTP credentials are needed only if you use the optional contact relay.
+2. The default site runs without a local settings file. To override settings, copy `.env.example` to `.env.local`, which Git ignores. `VITE_WEB3FORMS_ACCESS_KEY` maps to **Wavythought contact page** for inquiries. `VITE_WEB3FORMS_NEWSLETTER_KEY` maps to **Email sign up** for newsletter requests. These are separate Web3Forms inboxes. A signup registers a request, without adding the address to a mailing platform. SMTP credentials are needed only if you use the optional contact relay.
 3. Run `npm run dev` and open the Vite URL printed in the terminal. Visit `/shop` to preview the shop.
 4. Build with `npm run build`, then use `npm run preview` to check the production build locally.
 

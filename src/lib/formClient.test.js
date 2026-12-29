@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import test from 'node:test'
+import { formRoutes } from '../config/formRoutes.js'
 import { createFormClient } from './formClient.js'
 
 const keys = { inquiryKey: 'contact-route', newsletterKey: 'list-route' }
@@ -13,6 +15,21 @@ function captureSubmissions(options) {
   })
   return { ...client, calls }
 }
+
+test('the two verified Web3Forms inboxes receive their own submission type', async () => {
+  // Fingerprints correspond to Wavythought contact page and Email sign up, respectively.
+  const { sendInquiry, subscribe, calls } = captureSubmissions(formRoutes({}))
+  await sendInquiry(contact)
+  await subscribe(contact.email)
+  const routes = calls.map(({ body }) =>
+    createHash('sha256').update(body.get('access_key')).digest('hex').slice(0, 12)
+  )
+  assert.deepEqual(routes, ['31a13376e9b2', '6dcfcb2cbc7e'])
+  assert.deepEqual(
+    formRoutes({ VITE_WEB3FORMS_ACCESS_KEY: ' contact ', VITE_WEB3FORMS_NEWSLETTER_KEY: ' list ' }),
+    { inquiryKey: 'contact', newsletterKey: 'list', relayEndpoint: undefined }
+  )
+})
 
 test('inquiries and newsletter signups go to separate Web3Forms destinations', async () => {
   const { sendInquiry, subscribe, calls } = captureSubmissions()

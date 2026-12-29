@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
+import { formRoutes } from '../config/formRoutes'
 import { createFormClient } from '../lib/formClient'
 
 const initialFormValues = {
@@ -7,18 +8,7 @@ const initialFormValues = {
   message: '',
 }
 
-const DEFAULT_NEWSLETTER_ACCESS_KEY = 'c33f1cf1-691e-462d-b2f8-0d0c9cd51de2'
-const INQUIRY_WEB3FORMS_ACCESS_KEY = 'eef31bbf-67da-4210-adcd-5d2be7f62622'
-
-// Keep the existing routing: the configurable Web3Forms key receives signups.
-const { sendInquiry, subscribe } = createFormClient({
-  inquiryKey: INQUIRY_WEB3FORMS_ACCESS_KEY,
-  newsletterKey: import.meta.env.VITE_WEB3FORMS_ACCESS_KEY?.trim() || DEFAULT_NEWSLETTER_ACCESS_KEY,
-  relayEndpoint:
-    import.meta.env.VITE_CONTACT_PROVIDER === 'relay'
-      ? import.meta.env.VITE_CONTACT_ENDPOINT || '/api/contact'
-      : undefined,
-})
+const { sendInquiry, subscribe } = createFormClient(formRoutes(import.meta.env))
 
 // A prerendered form can only submit after React attaches its handlers.
 const subscribeToHydration = () => () => {}
