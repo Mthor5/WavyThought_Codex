@@ -32,6 +32,25 @@ const Hero = ({ pointerRef, isDark = false, reduceEffects = false }) => {
       ? 'glass-panel-dark'
       : 'glass-panel-light'
   const eggAreaRef = useRef(null)
+  const [loadSculpture, setLoadSculpture] = useState(false)
+  useEffect(() => {
+    const area = eggAreaRef.current
+    const pointer = pointerRef.current
+    if (!window.IntersectionObserver) {
+      pointer.visible = true
+      setLoadSculpture(true)
+      return
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      pointer.visible = entry.isIntersecting
+      if (entry.isIntersecting) {
+        setLoadSculpture(true)
+        pointer.invalidate?.()
+      }
+    })
+    observer.observe(area)
+    return () => observer.disconnect()
+  }, [pointerRef])
   const promptTimers = useRef([])
   const idlePromptTimer = useRef(null)
   const hasShownInitialPrompt = useRef(false)
@@ -92,7 +111,7 @@ const Hero = ({ pointerRef, isDark = false, reduceEffects = false }) => {
 
   useEffect(() => {
     const evaluateEggPosition = () => {
-      if (window.innerWidth >= 640) {
+      if (window.innerWidth >= 640 || reduceEffects) {
         setIsEggCentered(false)
         return
       }
@@ -113,7 +132,7 @@ const Hero = ({ pointerRef, isDark = false, reduceEffects = false }) => {
       window.removeEventListener('scroll', evaluateEggPosition)
       window.removeEventListener('resize', evaluateEggPosition)
     }
-  }, [startIdlePromptCountdown])
+  }, [startIdlePromptCountdown, reduceEffects])
 
   useEffect(() => {
     let animationFrame
@@ -174,7 +193,14 @@ const Hero = ({ pointerRef, isDark = false, reduceEffects = false }) => {
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-12">
         <div className="relative z-10 flex min-h-[220px] flex-col items-center gap-4 text-center sm:min-h-[260px] sm:gap-6">
           <img
-            src={isDark ? '/Wavythought Logo main invert-01.png' : '/Wavythought Logo main-01.png'}
+            src={`/previews/studio${isDark ? '-dark' : ''}-960.webp`}
+            srcSet={[480, 960, 1640]
+              .map((width) => `/previews/studio${isDark ? '-dark' : ''}-${width}.webp ${width}w`)
+              .join(', ')}
+            sizes="(max-width: 639px) calc(100vw - 64px), (max-width: 852px) calc(100vw - 32px), 820px"
+            width="2728"
+            height="1392"
+            fetchPriority="high"
             alt="WavyThought primary wordmark"
             className="w-full max-w-[820px]"
           />
@@ -183,7 +209,7 @@ const Hero = ({ pointerRef, isDark = false, reduceEffects = false }) => {
               isDark ? 'text-white' : 'text-[#1b1a1e]'
             } ${heroGlassClass}`}
           >
-            WavyThought Creative Studio
+            <h1>WavyThought Creative Studio</h1>
             <div
               className={`mt-2 text-[clamp(0.65rem,3.2vw,0.85rem)] font-semibold tracking-[0.18em] sm:text-sm sm:tracking-[0.25em] ${
                 isDark ? 'text-white' : 'text-[#1b1a1e]'
@@ -205,23 +231,27 @@ const Hero = ({ pointerRef, isDark = false, reduceEffects = false }) => {
               ref={eggAreaRef}
               className="relative h-[360px] w-full max-w-[360px] overflow-visible sm:h-[520px] sm:w-[380px] sm:max-w-none"
             >
-              <AssetErrorBoundary isDark={isDark} label="sculpture" onRetry={retrySculpture}>
-                <Suspense
-                  fallback={
-                    <div
-                      className={`h-full w-full rounded-[36px] border ${
-                        isDark
-                          ? 'border-white/20 bg-black/20 text-white/60'
-                          : 'border-black/10 bg-white text-[#8b7b95]'
-                      } ${reduceEffects ? '' : 'backdrop-blur-sm shadow-[0_10px_35px_rgba(0,0,0,0.15)]'}`}
-                    >
-                      <AssetStatus isDark={isDark}>Loading sculpture</AssetStatus>
-                    </div>
-                  }
-                >
-                  <EggCanvas pointerRef={pointerRef} isDark={isDark} />
-                </Suspense>
-              </AssetErrorBoundary>
+              {loadSculpture ? (
+                <AssetErrorBoundary isDark={isDark} label="sculpture" onRetry={retrySculpture}>
+                  <Suspense
+                    fallback={
+                      <div
+                        className={`h-full w-full rounded-[36px] border ${
+                          isDark
+                            ? 'border-white/20 bg-black/20 text-white/60'
+                            : 'border-black/10 bg-white text-[#8b7b95]'
+                        } ${reduceEffects ? '' : 'backdrop-blur-sm shadow-[0_10px_35px_rgba(0,0,0,0.15)]'}`}
+                      >
+                        <AssetStatus isDark={isDark}>Loading sculpture</AssetStatus>
+                      </div>
+                    }
+                  >
+                    <EggCanvas pointerRef={pointerRef} isDark={isDark} />
+                  </Suspense>
+                </AssetErrorBoundary>
+              ) : (
+                <div className="h-full" aria-hidden="true" />
+              )}
               <p
                 className={`mt-3 mb-5 text-center text-[0.58rem] uppercase tracking-[0.32em] sm:mt-4 sm:mb-0 ${
                   isDark ? 'text-white/60' : 'text-[#1b1a1e]/55'
@@ -257,9 +287,9 @@ const Hero = ({ pointerRef, isDark = false, reduceEffects = false }) => {
             <p>
               We create one-of-a-kind custom work, from small personal pieces to full room
               installations, lighting, wall art, furniture, and beyond. You can commission something
-              entirely new or explore our existing Waves, already captured and ready for a new home.
-              Whatever form it takes, if it bends technology, craft, and imagination, it lives here
-              at WavyThought.
+              entirely new or <a href="/shop">explore our existing Waves</a>, already captured and
+              ready for a new home. Whatever form it takes, if it bends technology, craft, and
+              imagination, it lives here at WavyThought.
             </p>
           </div>
         </div>

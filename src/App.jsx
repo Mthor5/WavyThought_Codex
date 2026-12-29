@@ -1,4 +1,4 @@
-import { Suspense, lazy, useRef } from 'react'
+import { useRef, useState } from 'react'
 import Hero from './components/Hero'
 import ShopifyCartGhost from './components/ShopifyCartGhost'
 import SiteControls from './components/SiteControls'
@@ -8,8 +8,9 @@ import AssetErrorBoundary from './components/AssetErrorBoundary'
 import useLights from './hooks/useLights'
 import useReducedEffects from './hooks/useReducedEffects'
 
-const WorkSamples = lazy(() => import('./components/WorkSamples'))
-const ContactForm = lazy(() => import('./components/ContactForm'))
+import WorkSamples from './components/WorkSamples'
+import ContactForm from './components/ContactForm'
+
 const bannerMessage =
   'New work and limited drops coming soon. Custom project requests are open via the form below.'
 const bannerTracks = [0, 1]
@@ -17,13 +18,14 @@ const bannerSegments = [0, 1]
 
 const App = () => {
   const pointerRef = useRef({ x: 0, y: 0 })
-  const contactSectionRef = useRef(null)
+  const [motionPaused, setMotionPaused] = useState(false)
   const { lightsOff, toggleLights } = useLights()
   const reduceEffects = useReducedEffects()
 
   const updatePointer = (clientX, clientY) => {
     pointerRef.current.x = (clientX / window.innerWidth) * 2 - 1
     pointerRef.current.y = (clientY / window.innerHeight) * 2 - 1
+    if (pointerRef.current.visible) pointerRef.current.invalidate?.()
   }
 
   const handlePointerMove = (event) => updatePointer(event.clientX, event.clientY)
@@ -34,20 +36,14 @@ const App = () => {
   const resetPointer = () => {
     pointerRef.current.x = 0
     pointerRef.current.y = 0
+    if (pointerRef.current.visible) pointerRef.current.invalidate?.()
   }
-  const scrollToContact = () => {
-    contactSectionRef.current?.scrollIntoView({
-      behavior: reduceEffects ? 'instant' : 'smooth',
-      block: 'center',
-    })
+  const scrollToContact = (event) => {
+    event.preventDefault()
+    const contact = document.getElementById('contact')
+    contact?.focus({ preventScroll: true })
+    contact?.scrollIntoView({ behavior: reduceEffects ? 'instant' : 'smooth', block: 'start' })
   }
-  const renderSectionFallback = (heightClass) => (
-    <section className="px-4 py-16" aria-hidden="true">
-      <div
-        className={`mx-auto max-w-5xl rounded-[32px] ${heightClass} ${reduceEffects ? '' : 'animate-pulse'} ${lightsOff ? 'bg-white/10' : 'bg-[#1f1b1f]/10'}`}
-      />
-    </section>
-  )
 
   return (
     <>
@@ -64,43 +60,63 @@ const App = () => {
         onTouchCancel={resetPointer}
       >
         <SiteControls isDark={lightsOff} onToggleLights={toggleLights} />
-        <button
-          type="button"
-          onClick={scrollToContact}
-          className={`site-top-banner fixed left-0 right-0 top-0 z-[60] w-full overflow-hidden text-xs uppercase tracking-[0.3em] transition ${lightsOff ? 'glass-panel-dark text-white' : 'glass-panel-light text-[#1f1b1f]'}`}
+        <div
+          className={`site-top-banner flex fixed left-0 right-0 top-0 z-[60] w-full overflow-hidden text-xs uppercase tracking-[0.3em] transition ${lightsOff ? 'glass-panel-dark text-white' : 'glass-panel-light text-[#1f1b1f]'}`}
         >
-          <div className="banner-marquee">
-            {bannerTracks.map((trackIndex) => (
-              <div
-                key={`banner-track-${trackIndex}`}
-                className={`banner-track ${trackIndex === 0 ? 'banner-track--lead' : 'banner-track--shadow'}`}
-                aria-hidden={trackIndex !== 0}
+          <a href="#contact" onClick={scrollToContact} className="flex-1 min-w-0">
+            <div className="banner-marquee" data-paused={motionPaused || reduceEffects}>
+              {bannerTracks.map((trackIndex) => (
+                <div
+                  key={`banner-track-${trackIndex}`}
+                  className={`banner-track ${trackIndex === 0 ? 'banner-track--lead' : 'banner-track--shadow'}`}
+                  aria-hidden={trackIndex !== 0}
+                >
+                  {bannerSegments.map((segmentIndex) => (
+                    <span
+                      key={`banner-segment-${trackIndex}-${segmentIndex}`}
+                      aria-hidden={trackIndex !== 0 || segmentIndex !== 0}
+                    >
+                      {bannerMessage}
+                    </span>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </a>
+          {!reduceEffects && (
+            <button
+              type="button"
+              className="flex w-11 shrink-0 items-center justify-center motion-reduce:hidden"
+              aria-label={
+                motionPaused ? 'Play banner and work carousel' : 'Pause banner and work carousel'
+              }
+              onClick={() => setMotionPaused((paused) => !paused)}
+            >
+              <svg
+                aria-hidden="true"
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="currentColor"
               >
-                {bannerSegments.map((segmentIndex) => (
-                  <span
-                    key={`banner-segment-${trackIndex}-${segmentIndex}`}
-                    aria-hidden={trackIndex !== 0 || segmentIndex !== 0}
-                  >
-                    {bannerMessage}
-                  </span>
-                ))}
-              </div>
-            ))}
-          </div>
-        </button>
-        <Hero pointerRef={pointerRef} isDark={lightsOff} reduceEffects={reduceEffects} />
-        <AssetErrorBoundary isDark={lightsOff} label="work gallery">
-          <Suspense fallback={renderSectionFallback('h-[360px]')}>
-            <WorkSamples isDark={lightsOff} reduceEffects={reduceEffects} />
-          </Suspense>
-        </AssetErrorBoundary>
-        <div ref={contactSectionRef}>
-          <AssetErrorBoundary isDark={lightsOff} label="contact form">
-            <Suspense fallback={renderSectionFallback('h-[520px]')}>
-              <ContactForm isDark={lightsOff} reduceEffects={reduceEffects} />
-            </Suspense>
-          </AssetErrorBoundary>
+                <path d={motionPaused ? 'M4 2L14 8L4 14Z' : 'M3 2H6V14H3ZM10 2H13V14H10Z'} />
+              </svg>
+            </button>
+          )}
         </div>
+        <main>
+          <Hero pointerRef={pointerRef} isDark={lightsOff} reduceEffects={reduceEffects} />
+          <AssetErrorBoundary isDark={lightsOff} label="work gallery">
+            <WorkSamples
+              isDark={lightsOff}
+              reduceEffects={reduceEffects}
+              motionPaused={motionPaused}
+            />
+          </AssetErrorBoundary>
+          <AssetErrorBoundary isDark={lightsOff} label="contact form">
+            <ContactForm isDark={lightsOff} reduceEffects={reduceEffects} />
+          </AssetErrorBoundary>
+        </main>
         <SiteFooter isDark={lightsOff} />
         <ScrollToTop isDark={lightsOff} reduceMotion={reduceEffects} />
       </div>

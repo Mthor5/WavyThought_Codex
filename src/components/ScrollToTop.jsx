@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react'
 import { ArrowUpIcon } from './SiteIcons'
 
 const ScrollToTop = ({ isDark, reduceMotion = false }) => {
-  const [visible, setVisible] = useState(() => window.scrollY > 200)
+  const [visible, setVisible] = useState(false)
 
   useEffect(() => {
     const handleScroll = () => setVisible(window.scrollY > 200)
+    handleScroll()
     window.addEventListener('scroll', handleScroll, { passive: true })
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])

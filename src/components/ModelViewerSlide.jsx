@@ -87,6 +87,7 @@ const ModelViewerSlide = ({ src, pivot, isDark = false }) => {
         <Suspense fallback={<ModelLoadingFallback isDark={isDark} />}>
           <Canvas
             key={src}
+            frameloop="demand"
             camera={{ position: INITIAL_CAMERA, fov: 25 }}
             style={{ width: '100%', height: '100%' }}
             dpr={[1, 1.5]}

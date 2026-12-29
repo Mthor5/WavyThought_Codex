@@ -1,51 +1,14 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import AssetStatus from './AssetStatus'
 import GalleryControl from './GalleryControl'
 import GalleryDialog from './GalleryDialog'
+import { workSamples } from '../lib/workSamples'
 
-const workSamples = [
-  'airtag keychain.JPEG',
-  'blazers 00.JPEG',
-  'blazers 01.JPEG',
-  'blazers 02.JPEG',
-  'blazers 03.JPG',
-  'blazers cutting.JPEG',
-  'blazers wave 1.JPEG',
-  'blazers wave 2.JPEG',
-  'blazers wave 3.JPEG',
-  'card holder.JPEG',
-  'disk 1.JPEG',
-  'disk 1a.JPEG',
-  'disk 2.JPEG',
-  'disk 3.JPEG',
-  'disk 4.JPEG',
-  'facet tray.JPEG',
-  'Gengar 01.JPG',
-  'Gengar 02.JPG',
-  'Gengar 03.JPEG',
-  'isla 0.JPEG',
-  'isla 2.JPEG',
-  'isla 3.JPEG',
-  'lamp 01.JPEG',
-  'mountain 01.JPEG',
-  'mountain 03.JPEG',
-  'plank 01.JPEG',
-  'Plank 04.JPEG',
-  'Plank 05.JPEG',
-  'shoe 01.JPEG',
-  'shoe 02.JPEG',
-  'shoe 03.JPEG',
-]
-
-const getWorkPreview = (sample, attempt = 0) => {
-  const name = sample
-    .replace(/\.[^.]+$/, '')
-    .toLowerCase()
-    .replace(/\s+/g, '-')
+const getWorkPreview = ({ previewBase }, attempt = 0) => {
   const query = attempt ? `?retry=${attempt}` : ''
   return {
-    src: `/work-previews/${name}-480.webp${query}`,
-    srcSet: `/work-previews/${name}-480.webp${query} 480w, /work-previews/${name}-960.webp${query} 960w`,
+    src: `${previewBase}-480.webp${query}`,
+    srcSet: `${previewBase}-480.webp${query} 480w, ${previewBase}-960.webp${query} 960w`,
   }
 }
 
@@ -57,9 +20,14 @@ const gridImageSizes =
 const useImageLoading = () => {
   const [status, setStatus] = useState('loading')
   const [attempt, setAttempt] = useState(0)
+  // A server-rendered preview may have completed before React hydrated its event handlers.
+  const checkImage = useCallback((image) => {
+    if (image?.complete) setStatus(image.naturalWidth ? 'ready' : 'error')
+  }, [])
   return {
     status,
     attempt,
+    checkImage,
     onLoad: () => setStatus('ready'),
     onError: () => setStatus('error'),
     retry: () => {
@@ -76,12 +44,12 @@ const PreviewButton = ({
   imageClassName = '',
   isDark,
   onOpen,
-  onFocus,
   tabIndex,
   onDragStart,
+  deferred = false,
 }) => {
   const openerRef = useRef(null)
-  const { status, attempt, onLoad, onError, retry } = useImageLoading()
+  const { status, attempt, onLoad, onError, retry, checkImage } = useImageLoading()
   const retryPreview = () => {
     if (!openerRef.current?.closest('dialog')) openerRef.current?.focus({ preventScroll: true })
     retry()
@@ -91,10 +59,9 @@ const PreviewButton = ({
       <button
         ref={openerRef}
         type="button"
-        className="block h-full w-full overflow-hidden rounded-[inherit] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff7bd5]"
-        aria-label={`View ${sample.replace(/\.[^.]+$/, '')}`}
+        className="block h-full w-full overflow-hidden rounded-[inherit] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+        aria-label={`View ${sample.alt}`}
         tabIndex={tabIndex}
-        onFocus={onFocus}
         onDragStart={onDragStart}
         onClick={(event) => {
           event.currentTarget.focus({ preventScroll: true })
@@ -102,10 +69,11 @@ const PreviewButton = ({
         }}
       >
         <img
+          ref={checkImage}
           {...getWorkPreview(sample, attempt)}
           sizes={sizes}
-          alt={`Work sample ${sample}`}
-          className={`h-full w-full object-cover ${imageClassName} ${status === 'ready' ? '' : 'invisible'}`}
+          alt={sample.alt}
+          className={`h-full w-full object-cover ${imageClassName} ${deferred ? 'hidden' : ''} ${status === 'ready' ? '' : 'invisible'}`}
           draggable={false}
           loading="lazy"
           decoding="async"
@@ -113,8 +81,9 @@ const PreviewButton = ({
           onError={onError}
         />
       </button>
-      {status !== 'ready' && (
+      {!deferred && status !== 'ready' && (
         <div
+          aria-hidden={status === 'loading'}
           className={`absolute inset-0 flex items-center justify-center ${status === 'loading' ? 'pointer-events-none' : ''}`}
         >
           <AssetStatus
@@ -134,11 +103,13 @@ const PreviewButton = ({
 const LightboxImage = ({ sample, isDark }) => {
   const { status, attempt, onLoad, onError, retry } = useImageLoading()
   return (
-    <div className={`relative w-full ${status === 'ready' ? '' : 'min-h-[40vh]'}`}>
+    <div
+      className={`relative w-full ${status === 'ready' ? '' : 'min-h-[min(40vh,calc(100dvh-176px))]'}`}
+    >
       <img
-        src={`/Work Samples/${sample}${attempt ? `?retry=${attempt}` : ''}`}
-        alt={`Work sample ${sample}`}
-        className={`max-h-[75vh] w-full rounded-[32px] object-cover ${status === 'ready' ? '' : 'invisible'}`}
+        src={`/Work Samples/${sample.file}${attempt ? `?retry=${attempt}` : ''}`}
+        alt={sample.alt}
+        className={`mx-auto max-h-[min(75vh,calc(100dvh-176px))] rounded-[24px] object-contain ${status === 'ready' ? '' : 'invisible'}`}
         decoding="async"
         onLoad={onLoad}
         onError={onError}
@@ -158,194 +129,123 @@ const LightboxImage = ({ sample, isDark }) => {
   )
 }
 
-const getVisibleCount = () => {
-  if (typeof window === 'undefined') return 4
-  if (window.innerWidth < 640) return 1
-  if (window.innerWidth < 1024) return 2
-  return 4
-}
+// The four trailing cards let the widest layout wrap seamlessly. Server markup contains
+// only the original photos, with their size reserved by CSS at every breakpoint.
+const loopingSamples = [...workSamples, ...workSamples.slice(0, 4)]
 
-const WorkSamples = ({ isDark = false, reduceEffects = false }) => {
+const WorkSamples = ({ isDark = false, reduceEffects = false, motionPaused = false }) => {
   const galleryTitleId = useId()
   const lightboxTitleId = useId()
   const [isModalOpen, setIsModalOpen] = useState(false)
   const [activeSampleIndex, setActiveSampleIndex] = useState(null)
-  const [visibleCount, setVisibleCount] = useState(getVisibleCount)
-  const totalSamples = workSamples.length
-  const shouldAnimate = totalSamples > visibleCount && !reduceEffects
-
-  const sliderRef = useRef(null)
+  const [inView, setInView] = useState(false)
+  const [loadPreviews, setLoadPreviews] = useState(false)
+  const [hovering, setHovering] = useState(false)
+  const [focused, setFocused] = useState(false)
+  const [touching, setTouching] = useState(false)
   const carouselViewportRef = useRef(null)
-  const isFocusedRef = useRef(false)
-  const isHoveredRef = useRef(false)
-  const isDraggingRef = useRef(false)
-  const targetDriftRef = useRef(0)
-  const currentDriftRef = useRef(0)
-  const dragStartXRef = useRef(0)
-  const dragStartOffsetRef = useRef(0)
-  const manualOffsetRef = useRef(0)
-  const offsetRef = useRef(0)
-  const loopDistanceRef = useRef(0)
+  const dragRef = useRef(null)
   const dragMovedRef = useRef(false)
-
-  const sliderSamples = useMemo(
-    () => (shouldAnimate ? [...workSamples, ...workSamples] : workSamples),
-    [shouldAnimate]
-  )
+  const canLoop = loadPreviews && !motionPaused && !reduceEffects
+  const shouldAnimate =
+    canLoop &&
+    inView &&
+    !hovering &&
+    !focused &&
+    !touching &&
+    !isModalOpen &&
+    activeSampleIndex === null
 
   useEffect(() => {
-    if (typeof window === 'undefined') return undefined
-    const handleResize = () => {
-      setVisibleCount(getVisibleCount())
+    const viewport = carouselViewportRef.current
+    let visible = !window.IntersectionObserver
+    const updateVisibility = () => {
+      setInView(visible && !document.hidden)
+      if (visible && !document.hidden) setLoadPreviews(true)
     }
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
+    const observer =
+      window.IntersectionObserver &&
+      new IntersectionObserver(([entry]) => {
+        visible = entry.isIntersecting
+        updateVisibility()
+      })
+    observer?.observe(viewport)
+    if (!observer) updateVisibility()
+    document.addEventListener('visibilitychange', updateVisibility)
+    return () => {
+      observer?.disconnect()
+      document.removeEventListener('visibilitychange', updateVisibility)
+    }
   }, [])
 
   useEffect(() => {
-    if (!shouldAnimate && sliderRef.current) {
-      sliderRef.current.style.transform = 'translateX(0%)'
+    if (!shouldAnimate) return
+    const viewport = carouselViewportRef.current
+    const track = viewport.firstElementChild
+    let previousTime
+    let frame
+    let remainder = 0
+    let cardWidth
+    const measure = () => {
+      cardWidth = track.firstElementChild.getBoundingClientRect().width
+    }
+    measure()
+    window.addEventListener('resize', measure)
+
+    const animate = (time) => {
+      const elapsed = Math.min(100, time - (previousTime ?? time))
+      previousTime = time
+      // Retain subpixel movement, since scrollLeft rounds on some devices.
+      const advance = remainder + (elapsed * cardWidth) / 3000
+      const distance = Math.floor(advance)
+      remainder = advance - distance
+      if (distance && cardWidth) {
+        const loopWidth = cardWidth * workSamples.length
+        const next = viewport.scrollLeft + distance
+        viewport.scrollLeft = next >= loopWidth - 0.5 ? Math.max(0, next - loopWidth) : next
+      }
+      frame = requestAnimationFrame(animate)
+    }
+
+    frame = requestAnimationFrame(animate)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('resize', measure)
     }
   }, [shouldAnimate])
 
-  useEffect(() => {
-    if (!shouldAnimate) return
-    const slider = sliderRef.current
-    if (!slider) return
-
-    let lastTime
-    let animationFrame
-
-    const percentPerCard = 100 / visibleCount
-    const loopDistance = totalSamples * percentPerCard
-    loopDistanceRef.current = loopDistance
-    const baseSpeedPerMs = percentPerCard / 3000
-    const hoverSpeedPerMs = baseSpeedPerMs * 0.2
-
-    const animate = (time) => {
-      if (lastTime == null) {
-        lastTime = time
-      }
-
-      const delta = time - lastTime
-      lastTime = time
-
-      if (isDraggingRef.current || isFocusedRef.current) {
-        animationFrame = requestAnimationFrame(animate)
-        return
-      }
-
-      const speedPerMs = isHoveredRef.current ? hoverSpeedPerMs : baseSpeedPerMs
-      let offset = offsetRef.current || 0
-      offset += delta * speedPerMs
-      if (offset >= loopDistance) {
-        offset -= loopDistance
-      }
-
-      currentDriftRef.current += (targetDriftRef.current - currentDriftRef.current) * 0.08
-      const displayOffset = offset + currentDriftRef.current
-      slider.style.transform = `translateX(-${displayOffset}%)`
-      offsetRef.current = offset
-
-      animationFrame = requestAnimationFrame(animate)
-    }
-
-    animationFrame = requestAnimationFrame(animate)
-    return () => cancelAnimationFrame(animationFrame)
-  }, [shouldAnimate, totalSamples, visibleCount])
-
-  const handlePointerEnter = () => {
-    if (!shouldAnimate) return
-    isHoveredRef.current = true
-  }
-
-  const handlePointerLeave = () => {
-    if (!shouldAnimate) return
-    isHoveredRef.current = false
-    targetDriftRef.current = 0
-    currentDriftRef.current = 0
-    if (isDraggingRef.current) {
-      handleDragEnd()
-    }
-  }
-
-  const handlePointerMove = (event) => {
-    if (!shouldAnimate || isDraggingRef.current) return
-    const slider = sliderRef.current
-    if (!slider) return
-    const rect = slider.getBoundingClientRect()
-    if (!rect.width) return
-    const relativeX = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width))
-    const driftRange = (100 / visibleCount) * 0.12
-    targetDriftRef.current = (relativeX - 0.5) * driftRange
-  }
-
+  // Native scrolling keeps the carousel usable with touch, trackpad and keyboard
+  // even when autoplay is paused. Add click-and-drag only for a mouse.
   const handleDragStart = (event) => {
-    if (!shouldAnimate) return
-    const slider = sliderRef.current
-    if (!slider) return
-    isDraggingRef.current = true
-    isHoveredRef.current = true
     dragMovedRef.current = false
-    const startOffset = offsetRef.current + currentDriftRef.current
-    targetDriftRef.current = 0
-    currentDriftRef.current = 0
-    dragStartXRef.current = event.clientX
-    dragStartOffsetRef.current = startOffset
-    manualOffsetRef.current = dragStartOffsetRef.current
-    slider.style.cursor = 'grabbing'
-    event.stopPropagation()
+    if (event.pointerType !== 'mouse' || event.button !== 0) return
+    dragRef.current = { x: event.clientX, start: event.currentTarget.scrollLeft }
   }
 
   const handleDragMove = (event) => {
-    if (!shouldAnimate || !isDraggingRef.current) return
-    let slider = sliderRef.current
-    if (!slider) return
-    const rect = slider.getBoundingClientRect()
-    if (rect.width === 0) return
-    const deltaPx = event.clientX - dragStartXRef.current
-    if (!dragMovedRef.current && Math.abs(deltaPx) > 5) {
-      dragMovedRef.current = true
-    }
-    const percentDelta = (deltaPx / rect.width) * 100
-    const manualOffset = dragStartOffsetRef.current - percentDelta
-    manualOffsetRef.current = manualOffset
-    slider.style.transform = `translateX(-${manualOffset}%)`
-    event.preventDefault()
+    const drag = dragRef.current
+    if (!drag) return
+    const delta = event.clientX - drag.x
+    if (!dragMovedRef.current && Math.abs(delta) <= 5) return
+    dragMovedRef.current = true
+    event.currentTarget.scrollLeft = drag.start - delta
   }
 
   const handleDragEnd = () => {
-    if (!isDraggingRef.current) return
-    const slider = sliderRef.current
-    if (slider) {
-      slider.style.cursor = ''
-      slider.style.removeProperty('transform')
-    }
-    isDraggingRef.current = false
-    isHoveredRef.current = false
-    targetDriftRef.current = 0
-    currentDriftRef.current = 0
-    let normalizedOffset = manualOffsetRef.current
-    const loopDistance = loopDistanceRef.current || 0
-    if (loopDistance > 0) {
-      normalizedOffset %= loopDistance
-      if (normalizedOffset < 0) normalizedOffset += loopDistance
-    } else {
-      normalizedOffset = 0
-    }
-    offsetRef.current = normalizedOffset
-    if (slider) {
-      slider.style.transform = `translateX(-${normalizedOffset}%)`
-    }
+    dragRef.current = null
   }
 
   const handleSampleClick = (sample, event) => {
-    if (dragMovedRef.current && event?.detail !== 0) {
+    if (
+      dragMovedRef.current &&
+      event.detail !== 0 &&
+      carouselViewportRef.current?.contains(event.currentTarget)
+    ) {
       dragMovedRef.current = false
       return
     }
     dragMovedRef.current = false
-    const index = workSamples.findIndex((item) => item === sample)
+    const index = workSamples.indexOf(sample)
     if (index !== -1) {
       setActiveSampleIndex(index)
     }
@@ -361,18 +261,6 @@ const WorkSamples = ({ isDark = false, reduceEffects = false }) => {
     setActiveSampleIndex((prev) => (prev - 1 + workSamples.length) % workSamples.length)
   }
 
-  const handleCarouselFocus = (index, event) => {
-    isFocusedRef.current = event.currentTarget.matches(':focus-visible')
-    if (!isFocusedRef.current || isDraggingRef.current) return
-    const lastStart = shouldAnimate ? totalSamples - 1 : Math.max(0, totalSamples - visibleCount)
-    const offset = Math.min(index % totalSamples, lastStart) * (100 / visibleCount)
-    offsetRef.current = offset
-    targetDriftRef.current = 0
-    currentDriftRef.current = 0
-    if (sliderRef.current) sliderRef.current.style.transform = `translateX(-${offset}%)`
-    if (carouselViewportRef.current) carouselViewportRef.current.scrollLeft = 0
-  }
-
   const handleLightboxKeyDown = (event) => {
     if (event.target.closest('input, textarea, select, [contenteditable="true"]')) return
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
@@ -384,27 +272,16 @@ const WorkSamples = ({ isDark = false, reduceEffects = false }) => {
 
   const touchStartXRef = useRef(null)
   const touchStartYRef = useRef(null)
-  const isTouchSwipingRef = useRef(false)
   const preventClickAfterSwipeRef = useRef(false)
 
   const handleTouchStart = (event) => {
+    if (event.touches.length !== 1) {
+      touchStartXRef.current = null
+      return
+    }
     const touch = event.touches[0]
-    if (!touch) return
     touchStartXRef.current = touch.clientX
     touchStartYRef.current = touch.clientY
-    isTouchSwipingRef.current = false
-  }
-
-  const handleTouchMove = (event) => {
-    if (touchStartXRef.current === null) return
-    const touch = event.touches[0]
-    if (!touch) return
-    const deltaX = Math.abs(touch.clientX - touchStartXRef.current)
-    const deltaY = Math.abs((touchStartYRef.current || 0) - touch.clientY)
-    if (deltaX > 10 && deltaX > deltaY) {
-      isTouchSwipingRef.current = true
-      event.preventDefault()
-    }
   }
 
   const handleTouchEnd = (event) => {
@@ -415,7 +292,6 @@ const WorkSamples = ({ isDark = false, reduceEffects = false }) => {
     const deltaY = Math.abs(touch.clientY - (touchStartYRef.current || 0))
     touchStartXRef.current = null
     touchStartYRef.current = null
-    isTouchSwipingRef.current = false
     if (Math.abs(deltaX) < 40 || deltaY > 80) return
     preventClickAfterSwipeRef.current = true
     setTimeout(() => {
@@ -469,47 +345,59 @@ const WorkSamples = ({ isDark = false, reduceEffects = false }) => {
     : reduceEffects
       ? 'border-[#1b1a1e]/15 bg-white'
       : 'border-white/60 bg-white/20 shadow-[0_25px_60px_rgba(31,27,31,0.12)] hover:shadow-[0_35px_80px_rgba(31,27,31,0.2)]'
+  const lightboxControlClass = 'flex h-11 w-11 text-2xl lg:absolute lg:top-1/2 lg:-translate-y-1/2'
 
   return (
     <section className="px-4 py-16">
       <div className={`mx-auto max-w-5xl text-center ${isDark ? 'text-white' : 'text-[#1f1b1f]'}`}>
-        <h2 className="section-heading">Work from us</h2>
+        <h2 id="work" className="section-heading scroll-mt-24">
+          Work from us
+        </h2>
         <p className={`mt-3 text-base ${isDark ? 'text-white/70' : 'text-[#5c5a60]'}`}>
           A few Waves we&apos;ve already carved, printed, and coaxed into reality.
         </p>
         <div
           ref={carouselViewportRef}
-          className="mt-6 overflow-hidden"
-          onPointerEnter={handlePointerEnter}
-          onPointerLeave={handlePointerLeave}
-          onPointerMove={handlePointerMove}
+          role="region"
+          aria-label="Work samples"
+          aria-roledescription="carousel"
+          className="mt-6 -mx-2 overflow-x-auto sm:-mx-3"
+          onPointerEnter={(event) => {
+            if (event.pointerType === 'mouse') setHovering(true)
+          }}
+          onPointerLeave={() => {
+            setHovering(false)
+            handleDragEnd()
+          }}
+          onPointerDown={handleDragStart}
+          onPointerMove={handleDragMove}
+          onPointerUp={handleDragEnd}
+          onPointerCancel={handleDragEnd}
+          onTouchStart={() => setTouching(true)}
+          onTouchEnd={() => setTouching(false)}
+          onTouchCancel={() => setTouching(false)}
+          onFocus={(event) => {
+            setLoadPreviews(true)
+            setFocused(event.target.matches(':focus-visible'))
+          }}
           onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) isFocusedRef.current = false
+            if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false)
           }}
         >
-          <div
-            className="flex -mx-2 py-4 sm:-mx-3 sm:py-5 cursor-grab active:cursor-grabbing select-none"
-            ref={sliderRef}
-            onPointerDown={handleDragStart}
-            onPointerMove={handleDragMove}
-            onPointerUp={handleDragEnd}
-            onPointerCancel={handleDragEnd}
-            onPointerLeave={handleDragEnd}
-            style={{ touchAction: 'pan-y' }}
-          >
-            {sliderSamples.map((sample, index) => (
+          <div className="flex py-4 sm:py-5 cursor-grab active:cursor-grabbing select-none">
+            {(canLoop ? loopingSamples : workSamples).map((sample, index) => (
               <div
-                key={`${sample}-${index}`}
-                className="w-full flex-shrink-0 px-2 sm:px-3"
-                style={{ flex: `0 0 ${100 / visibleCount}%` }}
+                key={`${sample.file}-${index}`}
+                className="w-full flex-none px-2 sm:w-1/2 sm:px-3 lg:w-1/4"
+                aria-hidden={index >= workSamples.length}
               >
                 <div className="group flex h-full flex-col items-center justify-center rounded-[32px] bg-transparent transition hover:-translate-y-1">
                   <PreviewButton
                     sample={sample}
                     sizes={carouselImageSizes}
                     isDark={isDark}
-                    tabIndex={index >= totalSamples ? -1 : 0}
-                    onFocus={(event) => handleCarouselFocus(index, event)}
+                    tabIndex={index >= workSamples.length ? -1 : 0}
+                    deferred={!loadPreviews && index > 0}
                     className={`w-full rounded-[26px] border transition cursor-pointer ${
                       reduceEffects
                         ? 'border-white/50 bg-white'
@@ -555,7 +443,7 @@ const WorkSamples = ({ isDark = false, reduceEffects = false }) => {
         />
         <h3
           id={galleryTitleId}
-          className={`text-center font-rounded text-xl uppercase tracking-[0.3em] ${
+          className={`text-center font-rounded text-xl uppercase tracking-[0.3em] max-[400px]:text-base max-[400px]:tracking-[0.16em] ${
             isDark ? 'text-white' : 'text-[#1b1a1e]'
           }`}
         >
@@ -572,7 +460,7 @@ const WorkSamples = ({ isDark = false, reduceEffects = false }) => {
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-6 lg:grid-cols-4">
             {workSamples.map((sample) => (
               <PreviewButton
-                key={`grid-${sample}`}
+                key={sample.file}
                 sample={sample}
                 sizes={gridImageSizes}
                 isDark={isDark}
@@ -591,11 +479,7 @@ const WorkSamples = ({ isDark = false, reduceEffects = false }) => {
         onClose={closeActiveImage}
         labelledBy={lightboxTitleId}
         isDark={isDark}
-        className={`w-full max-w-4xl rounded-[36px] border p-2 ${
-          reduceEffects
-            ? 'bg-white text-[#1b1a1e] border-white/60'
-            : 'bg-white/10 shadow-[0_40px_120px_rgba(0,0,0,0.3)] backdrop-blur-lg border-white/30'
-        }`}
+        className={`w-full max-w-4xl rounded-[36px] border p-2 ${modalPanelClasses}`}
       >
         <div onKeyDown={handleLightboxKeyDown}>
           <h3 id={lightboxTitleId} className="sr-only">
@@ -606,44 +490,47 @@ const WorkSamples = ({ isDark = false, reduceEffects = false }) => {
             label="Close image"
             onClick={closeActiveImage}
             isDark={isDark}
-            className="absolute right-4 top-4 z-20 flex h-9 w-9 text-lg font-semibold"
-          />
-          <GalleryControl
-            action="previous"
-            onClick={showPrevImage}
-            isDark={isDark}
-            className={`absolute left-0 top-1/2 hidden -translate-x-[calc(100%+0.75rem)] -translate-y-1/2 rounded-full border px-3 py-2 text-2xl transition sm:flex ${
-              reduceEffects
-                ? 'border-white/50 bg-white/70 text-[#1f1b1f]'
-                : 'border-white/40 bg-black/30 text-white shadow-[0_6px_25px_rgba(0,0,0,0.35)] hover:bg-black/45'
-            }`}
-          />
-          <GalleryControl
-            action="next"
-            onClick={showNextImage}
-            isDark={isDark}
-            className={`absolute right-0 top-1/2 hidden translate-x-[calc(100%+0.75rem)] -translate-y-1/2 rounded-full border px-3 py-2 text-2xl transition sm:flex ${
-              reduceEffects
-                ? 'border-white/50 bg-white/70 text-[#1f1b1f]'
-                : 'border-white/40 bg-black/30 text-white shadow-[0_6px_25px_rgba(0,0,0,0.35)] hover:bg-black/45'
-            }`}
+            className="absolute right-4 top-4 z-20 flex h-11 w-11 text-lg font-semibold"
           />
           <div
             className="flex items-center justify-center rounded-[28px] bg-transparent p-2"
             onTouchStart={handleTouchStart}
-            onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
-            onTouchCancel={handleTouchEnd}
+            onTouchCancel={() => {
+              touchStartXRef.current = null
+            }}
             onClick={handleModalImageClick}
-            style={{ touchAction: 'pan-y' }}
+            style={{ touchAction: 'pan-y pinch-zoom' }}
           >
             {activeSampleIndex !== null && (
               <LightboxImage
-                key={workSamples[activeSampleIndex]}
+                key={workSamples[activeSampleIndex].file}
                 sample={workSamples[activeSampleIndex]}
                 isDark={isDark}
               />
             )}
+          </div>
+          <div className="flex items-center justify-center gap-6 pb-2 lg:p-0">
+            <GalleryControl
+              action="previous"
+              onClick={showPrevImage}
+              isDark={isDark}
+              className={`${lightboxControlClass} lg:left-0 lg:-translate-x-[calc(100%+0.75rem)]`}
+            />
+            <span className="text-sm lg:sr-only" aria-live="polite" aria-atomic="true">
+              {activeSampleIndex !== null && (
+                <>
+                  {activeSampleIndex + 1} of {workSamples.length}
+                  <span className="sr-only">, {workSamples[activeSampleIndex].alt}</span>
+                </>
+              )}
+            </span>
+            <GalleryControl
+              action="next"
+              onClick={showNextImage}
+              isDark={isDark}
+              className={`${lightboxControlClass} lg:right-0 lg:translate-x-[calc(100%+0.75rem)]`}
+            />
           </div>
         </div>
       </GalleryDialog>

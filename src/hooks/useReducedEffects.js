@@ -1,7 +1,10 @@
 import { useSyncExternalStore } from 'react'
 
-const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
-const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection
+const motionQuery = globalThis.window?.matchMedia('(prefers-reduced-motion: reduce)')
+const connection =
+  globalThis.navigator?.connection ||
+  globalThis.navigator?.mozConnection ||
+  globalThis.navigator?.webkitConnection
 
 const subscribe = (onChange) => {
   motionQuery.addEventListener('change', onChange)

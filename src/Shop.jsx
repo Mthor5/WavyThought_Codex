@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import './index.css'
 import { SHOPIFY_BUY_BUTTON_CONFIG } from './config/shopify'
 import useLights from './hooks/useLights'
 import SiteControls from './components/SiteControls'
@@ -18,7 +17,7 @@ const shopifyConceptMap = new Map(
 )
 
 const Shop = () => {
-  const { lightsOff, toggleLights } = useLights({ defaultDark: true })
+  const { lightsOff, toggleLights } = useLights()
   const [gallery, setGallery] = useState(null)
   const [activeSort, setActiveSort] = useState('relevant')
   const prices = useShopifyPricing()
@@ -30,11 +29,9 @@ const Shop = () => {
   const infoPanelClass = lightsOff
     ? 'border-white/10 bg-white/5 text-white/70'
     : 'border-[#1f1b1f]/10 bg-white/80 text-[#2d2530]'
-  const infoPanelBadge = lightsOff ? 'text-white/50' : 'text-[#6f5a82]'
-  const smileyFaceSrc = '/Single smile.png'
-  const heroLogoSrc = lightsOff
-    ? '/Wavythought Clear Logo white-01.png'
-    : '/Wavythought Clear Logo-01.png'
+  const infoPanelBadge = lightsOff ? 'text-white/80' : 'text-[#6f5a82]'
+  const smileyFaceSrc = '/previews/smile-480.webp'
+  const logo = lightsOff ? '/previews/shop-dark' : '/previews/shop'
 
   const openGallery = (concept, startIndex = 0) => {
     if (getConceptSlides(concept).length > 0) setGallery({ concept, startIndex })
@@ -42,7 +39,12 @@ const Shop = () => {
 
   return (
     <div className={`relative min-h-screen overflow-hidden ${pageBackground}`}>
-      <SiteControls isDark={lightsOff} onToggleLights={toggleLights} homeHref="/" />
+      <SiteControls
+        isDark={lightsOff}
+        onToggleLights={toggleLights}
+        homeHref="/"
+        topClassName="top-4 sm:top-24"
+      />
       <div className="pointer-events-none absolute inset-x-0 top-0 flex justify-center sm:hidden">
         <div className="relative h-[260px] w-[420px] max-w-none -translate-y-12 scale-x-[0.92] scale-y-[0.65]">
           <div className="absolute inset-x-[-18%] top-6 mx-auto h-[190px] rotate-[-6deg] rounded-[999px] bg-[radial-gradient(circle_at_26%_35%,rgba(255,205,70,0.55),rgba(255,135,20,0.35),rgba(255,205,70,0))] blur-[65px]" />
@@ -60,10 +62,14 @@ const Shop = () => {
       <main className="relative z-10 mx-auto flex min-h-screen max-w-5xl flex-col gap-16 px-4 pb-24 pt-28 sm:pt-32">
         <header className="text-center">
           <img
-            src={heroLogoSrc}
+            src={`${logo}-800.webp`}
+            srcSet={`${logo}-480.webp 480w, ${logo}-800.webp 800w, ${logo}-1200.webp 1200w`}
+            sizes="(max-width: 464px) calc(100vw - 64px), 400px"
+            width="2760"
+            height="1005"
+            fetchPriority="high"
             alt="WavyThought logo"
-            className="mx-auto opacity-90"
-            style={{ width: '400px', maxWidth: '95vw', height: 'auto' }}
+            className="mx-auto w-full max-w-[400px] opacity-90"
           />
           <p
             className={`text-xs uppercase tracking-[0.42em] ${heroMutedText}`}
@@ -71,7 +77,7 @@ const Shop = () => {
           >
             WavyThought Studio
           </p>
-          <h1 className="mt-3 text-4xl font-semibold uppercase tracking-[0.35em] sm:text-5xl">
+          <h1 className="mt-3 text-[clamp(1.25rem,7.3vw,2.25rem)] font-semibold uppercase tracking-[0.26em] max-[360px]:tracking-[0.18em] sm:text-5xl sm:tracking-[0.35em]">
             Shop Experiments
           </h1>
           <p className={`mx-auto mt-5 max-w-2xl text-base sm:text-lg ${heroMutedText}`}>
@@ -83,7 +89,12 @@ const Shop = () => {
           className={`space-y-5 rounded-[40px] border p-6 text-center text-xs uppercase tracking-[0.38em] backdrop-blur md:flex md:items-center md:justify-between md:space-y-0 md:text-left ${infoPanelClass}`}
         >
           <p className={heroMutedText}>{bannerCopy}</p>
-          <span className={`text-[0.55rem] ${infoPanelBadge}`}>Direct access via /shop only</span>
+          <a
+            href="/#contact"
+            className={`inline-block text-[0.55rem] underline underline-offset-4 ${infoPanelBadge}`}
+          >
+            Custom inquiries
+          </a>
         </section>
         <div className="relative">
           <div
@@ -92,7 +103,10 @@ const Shop = () => {
           >
             <img
               src={smileyFaceSrc}
-              alt="Smiley face graphic"
+              alt=""
+              loading="lazy"
+              width="1314"
+              height="1308"
               className="w-full rotate-[-16deg] opacity-90 drop-shadow-[0_25px_60px_rgba(0,0,0,0.35)]"
             />
           </div>
@@ -114,7 +128,10 @@ const Shop = () => {
           <div className="pointer-events-none mt-6 flex justify-center sm:hidden -z-10">
             <img
               src={smileyFaceSrc}
-              alt="Smiley face graphic"
+              alt=""
+              loading="lazy"
+              width="1314"
+              height="1308"
               className="h-24 w-24 rotate-[-12deg] opacity-80 drop-shadow-[0_15px_35px_rgba(0,0,0,0.25)]"
             />
           </div>

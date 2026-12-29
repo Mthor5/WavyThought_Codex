@@ -59,8 +59,7 @@ const SiteControls = ({ isDark, onToggleLights, topClassName = 'top-24', homeHre
           aria-label={toggleLabel}
           aria-pressed={isDark}
           onClick={onToggleLights}
-          className={`site-control rounded-l-full border border-r-0 px-1 py-3 text-[10px] font-semibold uppercase tracking-[0.4em] transition ${mobileStyle}`}
-          style={{ writingMode: 'vertical-rl' }}
+          className={`site-control rounded-l-full border border-r-0 py-3 text-[10px] font-semibold uppercase tracking-[0.4em] transition ${mobileStyle} ${homeHref ? 'px-2' : 'px-1 [writing-mode:vertical-rl]'}`}
         >
           {toggleText}
         </button>

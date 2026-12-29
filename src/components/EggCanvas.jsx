@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useMemo, useRef, useSyncExternalStore } from 'react'
-import { Canvas, useFrame } from '@react-three/fiber'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { ContactShadows, Environment, useGLTF, useProgress } from '@react-three/drei'
 import AssetStatus from './AssetStatus'
 
@@ -69,9 +69,22 @@ const prepareEggScene = (sourceScene) => {
 }
 
 const EggModel = ({ pointerRef, scale = 310, prefersReducedMotion = false }) => {
+  const width = useThree((state) => state.size.width)
+  // Leave room for pointer travel even on the narrowest phone canvases.
+  const fittedScale = scale * Math.min(1, width / 268)
   const group = useRef(null)
   const { scene: sourceScene } = useGLTF(MODEL_PATH)
   const prepared = useMemo(() => prepareEggScene(sourceScene), [sourceScene])
+  const invalidate = useThree((state) => state.invalidate)
+
+  useEffect(() => {
+    const pointer = pointerRef.current
+    if (!prefersReducedMotion) pointer.invalidate = invalidate
+    invalidate()
+    return () => {
+      delete pointer.invalidate
+    }
+  }, [invalidate, pointerRef, prefersReducedMotion])
 
   useEffect(() => {
     // Strict Mode can immediately reuse this instance after replaying cleanup.
@@ -101,7 +114,7 @@ const EggModel = ({ pointerRef, scale = 310, prefersReducedMotion = false }) => 
 
     const pointerX = pointerRef?.current?.x ?? 0
     const pointerY = pointerRef?.current?.y ?? 0
-    const easing = Math.min(1, 0.25 * (1 + delta * 30))
+    const easing = Math.min(0.8, 0.25 * (1 + delta * 30))
     const targetRotY = BASE_ROTATION_Y + pointerX * 0.9
     const targetRotX = pointerY * 0.5
     object.rotation.y += (targetRotY - object.rotation.y) * easing
@@ -111,9 +124,15 @@ const EggModel = ({ pointerRef, scale = 310, prefersReducedMotion = false }) => 
     const targetY = FLOAT_OFFSET_Y + pointerY * 0.2
     object.position.x += (targetX - object.position.x) * easing
     object.position.y += (targetY - object.position.y) * easing
+    if (
+      Math.abs(targetRotY - object.rotation.y) + Math.abs(targetRotX - object.rotation.x) >
+      0.001
+    ) {
+      invalidate()
+    }
   })
 
-  return <primitive ref={group} object={prepared.scene} dispose={null} scale={scale} />
+  return <primitive ref={group} object={prepared.scene} dispose={null} scale={fittedScale} />
 }
 
 const SculptureLoadingStatus = ({ isDark }) => {
@@ -151,15 +170,15 @@ const EggCanvas = ({ pointerRef, isDark = false }) => {
     <div className="relative h-full w-full">
       <Canvas
         key={isMobile ? 'egg-mobile' : 'egg-desktop'}
-        shadows
+        dpr={[1, isMobile ? 1.25 : 1.5]}
         gl={{ antialias: true, alpha: true }}
         camera={cameraSettings}
-        frameloop={prefersReducedMotion ? 'demand' : 'always'}
+        frameloop="demand"
         className="h-full w-full"
       >
         <Suspense fallback={null}>
           <ambientLight intensity={0.7} color="#ffe9db" />
-          <directionalLight position={[2, 3, 2]} intensity={1} color="#ffd6a7" castShadow />
+          <directionalLight position={[2, 3, 2]} intensity={1} color="#ffd6a7" />
           <directionalLight position={[-4, -2, -4]} intensity={0.35} color="#ff9bcd" />
           <spotLight
             position={[0, 5, 5]}
@@ -174,6 +193,7 @@ const EggCanvas = ({ pointerRef, isDark = false }) => {
             prefersReducedMotion={prefersReducedMotion}
           />
           <ContactShadows
+            frames={1}
             position={[0, -4.6, 0]}
             opacity={0.14}
             blur={5.2}

@@ -51,18 +51,18 @@ const SortMenu = ({ value, onChange, isDark }) => {
           ref={triggerRef}
           type="button"
           onClick={() => setOpen((previous) => !previous)}
-          aria-label={`Filter, sorted by ${currentLabel}`}
+          aria-label={`Sort, sorted by ${currentLabel}`}
           aria-expanded={open}
           aria-controls="sort-menu"
           className={`flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold uppercase tracking-[0.3em] transition ${buttonClass}`}
         >
-          Filter
+          Sort
         </button>
         {open && (
           <div
             id="sort-menu"
             role="group"
-            aria-label="Filter options"
+            aria-label="Sort options"
             className={`absolute right-0 top-12 z-30 w-56 origin-top-right rounded-3xl border p-4 text-left text-[0.7rem] uppercase tracking-[0.3em] ${panelClass}`}
           >
             <p className={`text-[0.6rem] ${isDark ? 'text-white/60' : 'text-[#6f5a82]'}`}>

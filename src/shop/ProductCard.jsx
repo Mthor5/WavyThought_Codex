@@ -1,9 +1,12 @@
 import { getConceptSlides } from './catalog'
 import ProductBuyButton from './ProductBuyButton'
 
+const previewSizes =
+  '(min-width: 1024px) 266px, (min-width: 640px) calc(50vw - 78px), calc(100vw - 114px)'
+
 const ProductCard = ({ concept, isDark, pricing, shopifyMount, onOpenGallery }) => {
   const slides = getConceptSlides(concept)
-  const primaryImage = slides.find((slide) => slide.type === 'image')?.src
+  const primaryImage = slides.find((slide) => slide.type === 'image')
   const hasGallery = slides.length > 0
   const hasModel = slides.some((slide) => slide.type === 'model')
   const shellClass = isDark
@@ -14,11 +17,7 @@ const ProductCard = ({ concept, isDark, pricing, shopifyMount, onOpenGallery }) 
     concept.id === 'concept-01'
       ? 'object-contain p-2 scale-[1.2] transform transition-transform duration-500 group-hover:scale-[1.28]'
       : 'object-cover'
-  const catalogPrice =
-    typeof concept.price === 'number'
-      ? concept.price.toLocaleString(undefined, { minimumFractionDigits: 0 })
-      : concept.price
-  const priceDisplay = pricing?.display || `$${catalogPrice}`
+  const priceDisplay = shopifyMount ? pricing?.display : `$${concept.price.toLocaleString('en-US')}`
 
   const openGallery = (event) => {
     event.currentTarget.focus({ preventScroll: true })
@@ -26,7 +25,10 @@ const ProductCard = ({ concept, isDark, pricing, shopifyMount, onOpenGallery }) 
   }
 
   return (
-    <article className={`flex h-full flex-col rounded-[32px] p-6 backdrop-blur ${shellClass}`}>
+    <article
+      id={concept.id}
+      className={`flex h-full scroll-mt-20 flex-col rounded-[32px] p-6 backdrop-blur ${shellClass}`}
+    >
       <button
         type="button"
         onClick={hasGallery ? openGallery : undefined}
@@ -42,8 +44,10 @@ const ProductCard = ({ concept, isDark, pricing, shopifyMount, onOpenGallery }) 
       >
         {primaryImage ? (
           <img
-            src={primaryImage}
-            alt={`${concept.title} preview`}
+            src={primaryImage.previewSrc || primaryImage.src}
+            srcSet={primaryImage.previewSrcSet}
+            sizes={primaryImage.previewSrcSet ? previewSizes : undefined}
+            alt={primaryImage.alt || `${concept.title} preview`}
             className={`h-full w-full ${previewClass}`}
             loading="lazy"
             decoding="async"
@@ -77,8 +81,27 @@ const ProductCard = ({ concept, isDark, pricing, shopifyMount, onOpenGallery }) 
         </h2>
         <p className={`mt-3 text-sm ${subtleText}`}>{concept.blurb}</p>
         <div className="mt-4 flex flex-1 flex-col">
-          <div className="flex flex-col gap-1">
-            <span className="text-lg font-semibold tracking-[0.1em]">{priceDisplay}</span>
+          <div className="flex min-h-7 items-center gap-2" role="status">
+            {priceDisplay ? (
+              <span className="text-lg font-semibold tracking-[0.1em]">{priceDisplay}</span>
+            ) : pricing?.status === 'error' ? (
+              <>
+                <span className="text-sm">Price unavailable.</span>
+                <button
+                  type="button"
+                  className="min-h-8 text-sm underline underline-offset-4"
+                  onClick={pricing.retry}
+                  aria-label={`Retry price for ${concept.title}`}
+                >
+                  Retry
+                </button>
+              </>
+            ) : (
+              <span className="text-sm">
+                <span className="js-price-loading">Loading price…</span>
+                <noscript>Enable JavaScript for live prices and ordering.</noscript>
+              </span>
+            )}
           </div>
           <div className="mt-auto flex flex-col gap-3 pt-4">
             {shopifyMount ? (
@@ -88,9 +111,12 @@ const ProductCard = ({ concept, isDark, pricing, shopifyMount, onOpenGallery }) 
                 isDark={isDark}
               />
             ) : (
-              <p className={`text-xs uppercase tracking-[0.35em] ${subtleText}`}>
+              <a
+                href="/#contact"
+                className={`text-xs uppercase tracking-[0.35em] underline underline-offset-4 ${subtleText}`}
+              >
                 Reach out via the main form to start an order.
-              </p>
+              </a>
             )}
           </div>
         </div>

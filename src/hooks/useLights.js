@@ -1,19 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 
-const getSystemPrefersDark = (fallback = false) => {
-  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-    return fallback
-  }
-  return window.matchMedia('(prefers-color-scheme: dark)').matches
-}
-
-const useLights = ({ defaultDark, bodyClass = 'lights-off', syncBodyClass = true } = {}) => {
-  const [lightsOff, setLightsOff] = useState(() => {
-    if (typeof defaultDark === 'boolean') {
-      return defaultDark
-    }
-    return getSystemPrefersDark()
-  })
+const useLights = ({ bodyClass = 'lights-off', syncBodyClass = true } = {}) => {
+  // The first render matches the static page. Then follow the visitor's theme.
+  const [lightsOff, setLightsOff] = useState(false)
   useEffect(() => {
     if (!syncBodyClass || typeof document === 'undefined' || !bodyClass) return undefined
     const { body } = document

@@ -45,9 +45,19 @@ app.get('/health', (_req, res) => {
 })
 
 app.post('/api/contact', async (req, res) => {
-  const { name, email, message, subscribe } = req.body || {}
-
-  if (!name?.trim() || !email?.trim() || !message?.trim()) {
+  const { name, email, message, subscribe, newsletterOnly } = req.body || {}
+  const isNewsletter = newsletterOnly === true && subscribe === true
+  if (typeof email !== 'string' || !/^[^\s@,;<>]+@[^\s@,;<>]+$/.test(email)) {
+    return res.status(400).json({ message: 'Please enter a valid email address.' })
+  }
+  if (
+    !isNewsletter &&
+    (typeof name !== 'string' ||
+      !name.trim() ||
+      /[\r\n]/.test(name) ||
+      typeof message !== 'string' ||
+      !message.trim())
+  ) {
     return res.status(400).json({ message: 'Please complete all required fields.' })
   }
 
@@ -57,27 +67,31 @@ app.post('/api/contact', async (req, res) => {
       .json({ message: 'Email is temporarily unavailable. Please try again once we are ready.' })
   }
 
-  const safeMessage = message.trim()
   const toAddress = process.env.CONTACT_RECIPIENT || 'info@wavythought.com'
 
   const mailOptions = {
     from: `"WavyThought Website" <${process.env.SMTP_USER}>`,
     to: toAddress,
     replyTo: email,
-    subject: `New WavyThought inquiry from ${name}`,
-    text: [
-      `Name: ${name}`,
-      `Email: ${email}`,
-      `Opted into updates: ${subscribe ? 'Yes' : 'No'}`,
-      '',
-      'Message:',
-      safeMessage,
-    ].join('\n'),
+    subject: isNewsletter ? 'Newsletter opt-in' : `New WavyThought inquiry from ${name}`,
+    text: isNewsletter
+      ? `Newsletter signup request\nEmail: ${email}`
+      : [
+          `Name: ${name}`,
+          `Email: ${email}`,
+          `Opted into updates: ${subscribe ? 'Yes' : 'No'}`,
+          '',
+          'Message:',
+          message.trim(),
+        ].join('\n'),
   }
 
   try {
     await transporter.sendMail(mailOptions)
-    res.json({ message: 'Your note is on its way. Talk soon!' })
+    res.json({
+      success: true,
+      message: isNewsletter ? 'Signup request received.' : 'Your note is on its way. Talk soon!',
+    })
   } catch (error) {
     console.error('Failed to send email', error)
     res

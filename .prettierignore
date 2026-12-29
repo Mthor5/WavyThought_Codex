@@ -5,3 +5,5 @@ public/
 src/assets/
 package-lock.json
 Gaurdrails.txt
+# Separate application with its own package and source conventions.
+sites/roundbook/

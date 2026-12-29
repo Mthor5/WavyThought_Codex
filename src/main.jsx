@@ -1,36 +1,28 @@
-import { StrictMode, Suspense, lazy } from 'react'
-import { createRoot } from 'react-dom/client'
+import { createRoot, hydrateRoot } from 'react-dom/client'
 import './index.css'
-import AssetErrorBoundary from './components/AssetErrorBoundary'
+import Site from './Site'
 
-const App = lazy(() => import('./App.jsx'))
-const Shop = lazy(() => import('./Shop.jsx'))
+const root = document.getElementById('root')
+const path = window.location.pathname.replace(/\/+$/, '')
+const page = path === '/shop' || path === '/shop.html' ? import('./Shop.jsx') : import('./App.jsx')
 
-const normalizePath = (path) => {
-  if (!path) return '/'
-  const trimmed = path.replace(/\/+$/, '')
-  return trimmed === '' ? '/' : trimmed
-}
-
-const pathname = normalizePath(window.location.pathname)
-const isShopRoute = pathname === '/shop'
-document.title = 'WavyThought_Codex'
-
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <AssetErrorBoundary label="page" onRetry={() => window.location.reload()}>
-      <Suspense
-        fallback={
-          <div
-            className="flex min-h-screen items-center justify-center px-6 text-center text-sm uppercase tracking-[0.3em]"
-            role="status"
-          >
-            Loading WavyThought...
-          </div>
-        }
-      >
-        {isShopRoute ? <Shop /> : <App />}
-      </Suspense>
-    </AssetErrorBoundary>
-  </StrictMode>
+page.then(
+  (module) => {
+    const Page = module.default
+    const site = (
+      <Site>
+        <Page />
+      </Site>
+    )
+    if (root.hasChildNodes()) hydrateRoot(root, site)
+    else createRoot(root).render(site)
+  },
+  () => {
+    // Keep the readable page if an old cached page refers to a retired bundle.
+    const retry = document.createElement('button')
+    retry.type = 'button'
+    retry.textContent = 'Interactive features did not load. Retry'
+    retry.onclick = () => window.location.reload()
+    root.prepend(retry)
+  }
 )

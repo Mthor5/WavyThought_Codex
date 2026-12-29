@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 
 const initialFormValues = {
   name: '',
@@ -7,20 +7,63 @@ const initialFormValues = {
 }
 
 const WEB3FORMS_ENDPOINT = 'https://api.web3forms.com/submit'
-const DEFAULT_WEB3FORMS_ACCESS_KEY = 'c33f1cf1-691e-462d-b2f8-0d0c9cd51de2'
-const NEWSLETTER_WEB3FORMS_ACCESS_KEY = 'eef31bbf-67da-4210-adcd-5d2be7f62622'
+const DEFAULT_NEWSLETTER_ACCESS_KEY = 'c33f1cf1-691e-462d-b2f8-0d0c9cd51de2'
+const INQUIRY_WEB3FORMS_ACCESS_KEY = 'eef31bbf-67da-4210-adcd-5d2be7f62622'
+
+// Keep the existing routing: the configurable Web3Forms key receives signups.
+const newsletterAccessKey = (
+  import.meta.env.VITE_WEB3FORMS_ACCESS_KEY || DEFAULT_NEWSLETTER_ACCESS_KEY
+).trim()
+const useWeb3Forms =
+  import.meta.env.VITE_CONTACT_PROVIDER !== 'relay' && Boolean(newsletterAccessKey)
+const fallbackEndpoint = import.meta.env.VITE_CONTACT_ENDPOINT || '/api/contact'
+
+// A prerendered form can only submit after React attaches its handlers.
+const subscribeToHydration = () => () => {}
+const clientReady = () => true
+const serverReady = () => false
+
+const postForm = async (body) => {
+  const headers = { Accept: 'application/json' }
+  if (!useWeb3Forms) headers['Content-Type'] = 'application/json'
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), 30000)
+
+  try {
+    const response = await fetch(useWeb3Forms ? WEB3FORMS_ENDPOINT : fallbackEndpoint, {
+      method: 'POST',
+      headers,
+      body: useWeb3Forms ? body : JSON.stringify(body),
+      signal: controller.signal,
+    })
+    const result = await response.json().catch(() => null)
+    if (!response.ok || result?.success !== true) {
+      throw new Error('Submission not confirmed')
+    }
+  } catch {
+    throw new Error(
+      'We couldn’t confirm delivery. Please try again or email hello@wavythought.com.'
+    )
+  } finally {
+    clearTimeout(timeout)
+  }
+}
 
 const ContactForm = ({ isDark = false, reduceEffects = false }) => {
+  const interactive = useSyncExternalStore(subscribeToHydration, clientReady, serverReady)
   const [formValues, setFormValues] = useState(initialFormValues)
   const [status, setStatus] = useState('idle')
   const [feedback, setFeedback] = useState('')
   const [subscribeEmail, setSubscribeEmail] = useState('')
   const [subscribeStatus, setSubscribeStatus] = useState('idle')
   const [subscribeFeedback, setSubscribeFeedback] = useState('')
-  const rawAccessKey = import.meta.env.VITE_WEB3FORMS_ACCESS_KEY || DEFAULT_WEB3FORMS_ACCESS_KEY
-  const accessKey = rawAccessKey?.trim() || ''
-  const fallbackEndpoint = import.meta.env.VITE_CONTACT_ENDPOINT || '/api/contact'
-  const shouldUseWeb3Forms = Boolean(accessKey)
+
+  useEffect(() => {
+    if (window.location.hash !== '#contact') return
+    const heading = document.getElementById('contact')
+    heading?.focus({ preventScroll: true })
+    heading?.scrollIntoView({ block: 'start' })
+  }, [])
 
   const handleChange = (event) => {
     const { name, value } = event.target
@@ -36,6 +79,7 @@ const ContactForm = ({ isDark = false, reduceEffects = false }) => {
 
   const handleSubmit = async (event) => {
     event.preventDefault()
+    if (status === 'loading') return
     if (!formValues.name.trim() || !formValues.email.trim() || !formValues.message.trim()) {
       setStatus('error')
       setFeedback('Please complete every field before sending your note.')
@@ -46,12 +90,9 @@ const ContactForm = ({ isDark = false, reduceEffects = false }) => {
     setFeedback('Sending your message...')
 
     try {
-      const successMessage = shouldUseWeb3Forms
-        ? await submitInquiryViaWeb3Forms()
-        : await submitInquiryViaBackend()
-
+      await postForm(useWeb3Forms ? inquiryPayload() : formValues)
       setStatus('success')
-      setFeedback(successMessage)
+      setFeedback('Thank you for the wave! We will respond shortly.')
       setFormValues(initialFormValues)
     } catch (error) {
       setStatus('error')
@@ -59,10 +100,10 @@ const ContactForm = ({ isDark = false, reduceEffects = false }) => {
     }
   }
 
-  const submitInquiryViaWeb3Forms = async () => {
+  const inquiryPayload = () => {
     const payload = new FormData()
-    payload.append('access_key', NEWSLETTER_WEB3FORMS_ACCESS_KEY)
-    payload.append('apikey', NEWSLETTER_WEB3FORMS_ACCESS_KEY)
+    payload.append('access_key', INQUIRY_WEB3FORMS_ACCESS_KEY)
+    payload.append('apikey', INQUIRY_WEB3FORMS_ACCESS_KEY)
     payload.append('from_name', 'WavyThought Website')
     payload.append('subject', `New inquiry from ${formValues.name}`)
     payload.append('reply_to', formValues.email)
@@ -70,44 +111,7 @@ const ContactForm = ({ isDark = false, reduceEffects = false }) => {
     payload.append('email', formValues.email)
     payload.append('message', formValues.message)
 
-    const response = await fetch(WEB3FORMS_ENDPOINT, {
-      method: 'POST',
-      headers: {
-        Accept: 'application/json',
-      },
-      body: payload,
-    })
-
-    if (!response.ok) {
-      const data = await response.json().catch(() => ({}))
-      throw new Error(data?.message || 'Something unexpected happened.')
-    }
-
-    const result = await response.json()
-    return result?.message || 'Thank you for the wave! We will respond shortly.'
-  }
-
-  const submitInquiryViaBackend = async () => {
-    const response = await fetch(fallbackEndpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify({
-        name: formValues.name,
-        email: formValues.email,
-        message: formValues.message,
-      }),
-    })
-
-    if (!response.ok) {
-      const data = await response.json().catch(() => ({}))
-      throw new Error(data?.message || 'Email service is currently unavailable.')
-    }
-
-    const result = await response.json().catch(() => ({}))
-    return result?.message || 'Your note is on its way. Talk soon!'
+    return payload
   }
 
   const handleSubscribeChange = (event) => {
@@ -120,6 +124,7 @@ const ContactForm = ({ isDark = false, reduceEffects = false }) => {
 
   const handleSubscribeSubmit = async (event) => {
     event.preventDefault()
+    if (subscribeStatus === 'loading') return
     if (!subscribeEmail.trim()) {
       setSubscribeStatus('error')
       setSubscribeFeedback('Please enter an email to subscribe.')
@@ -129,11 +134,13 @@ const ContactForm = ({ isDark = false, reduceEffects = false }) => {
     setSubscribeStatus('loading')
     setSubscribeFeedback('Adding you to the wave list...')
     try {
-      const message = shouldUseWeb3Forms
-        ? await submitNewsletterOptIn()
-        : await submitNewsletterToBackend()
+      await postForm(
+        useWeb3Forms
+          ? newsletterPayload()
+          : { email: subscribeEmail, subscribe: true, newsletterOnly: true }
+      )
       setSubscribeStatus('success')
-      setSubscribeFeedback(message)
+      setSubscribeFeedback('Thanks! We received your signup request.')
       setSubscribeEmail('')
     } catch (error) {
       setSubscribeStatus('error')
@@ -143,54 +150,17 @@ const ContactForm = ({ isDark = false, reduceEffects = false }) => {
     }
   }
 
-  const submitNewsletterOptIn = async () => {
+  const newsletterPayload = () => {
     const payload = new FormData()
-    payload.append('access_key', accessKey)
-    payload.append('apikey', accessKey)
+    payload.append('access_key', newsletterAccessKey)
+    payload.append('apikey', newsletterAccessKey)
     payload.append('from_name', 'WavyThought Newsletter')
     payload.append('subject', 'Newsletter opt-in')
     payload.append('reply_to', subscribeEmail)
     payload.append('email', subscribeEmail)
     payload.append('subscribe', 'Newsletter signup only')
 
-    const response = await fetch(WEB3FORMS_ENDPOINT, {
-      method: 'POST',
-      headers: {
-        Accept: 'application/json',
-      },
-      body: payload,
-    })
-
-    if (!response.ok) {
-      const data = await response.json().catch(() => ({}))
-      throw new Error(data?.message || 'Something unexpected happened.')
-    }
-
-    const result = await response.json()
-    return result?.message || 'Thanks for joining the wave. Check your inbox soon!'
-  }
-
-  const submitNewsletterToBackend = async () => {
-    const response = await fetch(fallbackEndpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify({
-        email: subscribeEmail,
-        subscribe: true,
-        newsletterOnly: true,
-      }),
-    })
-
-    if (!response.ok) {
-      const data = await response.json().catch(() => ({}))
-      throw new Error(data?.message || 'Email service is currently unavailable.')
-    }
-
-    const result = await response.json().catch(() => ({}))
-    return result?.message || 'Thanks for joining the wave. Check your inbox soon!'
+    return payload
   }
 
   return (
@@ -205,7 +175,9 @@ const ContactForm = ({ isDark = false, reduceEffects = false }) => {
         </div>
       )}
       <div className={`mx-auto max-w-3xl text-center ${isDark ? 'text-white' : 'text-[#1b1a1e]'}`}>
-        <h2 className="section-heading">Get in touch</h2>
+        <h2 id="contact" tabIndex={-1} className="section-heading scroll-mt-24">
+          Get in touch
+        </h2>
         <p className={`mt-3 text-base ${isDark ? 'text-white/75' : 'text-[#5c5a60]'}`}>
           Custom projects, inquiries, and any other wavy thoughts or ideas are welcome.
         </p>
@@ -214,12 +186,18 @@ const ContactForm = ({ isDark = false, reduceEffects = false }) => {
       <div className="relative mx-auto mt-6 max-w-[44rem] px-3 sm:px-8">
         <div className="pointer-events-none absolute left-0 top-12 hidden w-64 -translate-x-[35%] sm:block lg:-translate-x-[45%]">
           <img
-            src="/Single smile.png"
-            alt="Single smile accent"
+            src="/previews/smile-480.webp"
+            width="1314"
+            height="1308"
+            loading="lazy"
+            decoding="async"
+            alt=""
             className="w-full rotate-[-20deg]"
           />
         </div>
         <form
+          method="post"
+          aria-labelledby="contact"
           onSubmit={handleSubmit}
           aria-busy={status === 'loading'}
           className={`relative overflow-hidden rounded-[48px] border border-white/70 p-[1.5px] sm:ml-12 sm:mr-4 ${
@@ -249,7 +227,7 @@ const ContactForm = ({ isDark = false, reduceEffects = false }) => {
                 <label
                   key={field.id}
                   className={`text-left text-sm font-semibold ${
-                    isDark ? 'text-white/80' : 'text-[#6c5e7d]'
+                    isDark ? 'text-white/80' : 'text-[#544460]'
                   }`}
                 >
                   {field.label}
@@ -261,13 +239,15 @@ const ContactForm = ({ isDark = false, reduceEffects = false }) => {
                     aria-describedby="contact-feedback"
                     placeholder={field.placeholder}
                     value={formValues[field.id]}
+                    disabled={!interactive}
+                    readOnly={status === 'loading'}
                     onChange={handleChange}
                     className={`mt-2 w-full rounded-[28px] border border-white/60 px-6 py-3 text-base transition focus-visible:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] ${
                       reduceEffects ? '' : 'shadow-[0_10px_35px_rgba(255,120,210,0.18)]'
                     } ${
                       isDark
                         ? 'bg-white/10 text-white placeholder:text-white/60'
-                        : 'bg-white/70 text-[#1f1b1f] placeholder:text-[#c6a7d9]'
+                        : 'bg-white/70 text-[#1f1b1f] placeholder:text-[#705b7b]'
                     }`}
                     required
                   />
@@ -275,7 +255,7 @@ const ContactForm = ({ isDark = false, reduceEffects = false }) => {
               ))}
               <label
                 className={`text-left text-sm font-semibold ${
-                  isDark ? 'text-white/80' : 'text-[#6c5e7d]'
+                  isDark ? 'text-white/80' : 'text-[#544460]'
                 }`}
               >
                 What are your wavy thoughts?
@@ -286,13 +266,15 @@ const ContactForm = ({ isDark = false, reduceEffects = false }) => {
                   rows={5}
                   placeholder="Share your idea here"
                   value={formValues.message}
+                  disabled={!interactive}
+                  readOnly={status === 'loading'}
                   onChange={handleChange}
                   className={`mt-2 w-full rounded-[28px] border border-white/60 px-6 py-3 text-base transition focus-visible:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] ${
                     reduceEffects ? '' : 'shadow-[0_10px_35px_rgba(255,120,210,0.18)]'
                   } ${
                     isDark
                       ? 'bg-white/10 text-white placeholder:text-white/60'
-                      : 'bg-white/60 text-[#1f1b1f] placeholder:text-[#c6a7d9]'
+                      : 'bg-white/60 text-[#1f1b1f] placeholder:text-[#705b7b]'
                   }`}
                   required
                 />
@@ -301,8 +283,8 @@ const ContactForm = ({ isDark = false, reduceEffects = false }) => {
             <div className="mt-8 space-y-3">
               <button
                 type="submit"
-                disabled={status === 'loading'}
-                className={`w-full rounded-full border border-white/60 bg-gradient-to-r from-[#ffd15f] via-[#ff7bd5] to-[#b46bff] px-6 py-4 text-base font-semibold uppercase tracking-[0.4em] text-white transition hover:translate-y-[1px] hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60 ${
+                disabled={!interactive || status === 'loading'}
+                className={`w-full rounded-full border border-white/60 bg-gradient-to-r from-[#ffd15f] via-[#ff7bd5] to-[#bc7aff] px-6 py-4 text-base font-semibold uppercase tracking-[0.4em] text-[#1f1b1f] transition hover:translate-y-[1px] hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60 ${
                   reduceEffects ? '' : 'shadow-[0_25px_60px_rgba(255,126,209,0.45)]'
                 }`}
               >
@@ -311,10 +293,16 @@ const ContactForm = ({ isDark = false, reduceEffects = false }) => {
               <p
                 id="contact-feedback"
                 role={status === 'error' ? 'alert' : 'status'}
-                className={`text-center text-sm ${isDark ? 'text-white/70' : 'text-[#8c7da1]'}`}
+                className={`text-center text-sm ${isDark ? 'text-white/70' : 'text-[#544460]'}`}
               >
-                {feedback ||
-                  'We usually reply within one business day. Thanks for sharing your wavy thoughts.'}
+                {interactive ? (
+                  feedback ||
+                  'We usually reply within one business day. Thanks for sharing your wavy thoughts.'
+                ) : (
+                  <a className="underline" href="mailto:hello@wavythought.com">
+                    Email hello@wavythought.com
+                  </a>
+                )}
               </p>
             </div>
           </div>
@@ -331,10 +319,14 @@ const ContactForm = ({ isDark = false, reduceEffects = false }) => {
             aria-hidden
           />
           <img
-            src="/Single smile.png"
+            src="/previews/smile-480.webp"
+            width="1314"
+            height="1308"
+            loading="lazy"
+            decoding="async"
             alt=""
             role="presentation"
-            className="pointer-events-none absolute left-4 -bottom-[121px] h-36 w-36 -translate-x-4 rotate-[-12deg] opacity-85 sm:hidden z-10"
+            className="pointer-events-none absolute left-4 -bottom-[121px] h-auto w-36 -translate-x-4 rotate-[-12deg] opacity-85 sm:hidden z-10"
           />
           <div
             className={`relative z-20 rounded-[48px] border border-white/70 p-[1.5px] ${
@@ -344,6 +336,8 @@ const ContactForm = ({ isDark = false, reduceEffects = false }) => {
             }`}
           >
             <form
+              method="post"
+              aria-labelledby="newsletter-heading"
               onSubmit={handleSubscribeSubmit}
               aria-busy={subscribeStatus === 'loading'}
               className={`m-3 flex flex-col gap-4 rounded-[36px] px-6 py-6 text-center ${
@@ -356,7 +350,10 @@ const ContactForm = ({ isDark = false, reduceEffects = false }) => {
                   : 'backdrop-blur-[2px] shadow-[0_8px_30px_rgba(0,0,0,0.15)] sm:shadow-[0_15px_45px_rgba(0,0,0,0.15)]'
               }`}
             >
-              <p className="text-sm font-semibold uppercase tracking-[0.25em]">
+              <p
+                id="newsletter-heading"
+                className="text-sm font-semibold uppercase tracking-[0.25em]"
+              >
                 Sign up for email list
               </p>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-center">
@@ -367,6 +364,8 @@ const ContactForm = ({ isDark = false, reduceEffects = false }) => {
                   aria-describedby={subscribeFeedback ? 'newsletter-feedback' : undefined}
                   autoComplete="email"
                   value={subscribeEmail}
+                  disabled={!interactive}
+                  readOnly={subscribeStatus === 'loading'}
                   onChange={handleSubscribeChange}
                   placeholder="Email"
                   className={`w-full rounded-[28px] border border-white/60 px-6 py-3 text-base transition focus-visible:border-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--site-focus)] sm:max-w-md ${
@@ -374,14 +373,14 @@ const ContactForm = ({ isDark = false, reduceEffects = false }) => {
                   } ${
                     isDark
                       ? 'bg-white/10 text-white placeholder:text-white/60'
-                      : 'bg-white/80 text-[#1f1b1f] placeholder:text-[#a07dbc]'
+                      : 'bg-white/80 text-[#1f1b1f] placeholder:text-[#705b7b]'
                   }`}
                   required
                 />
                 <button
                   type="submit"
-                  disabled={subscribeStatus === 'loading'}
-                  className={`rounded-full border border-white/60 bg-gradient-to-r from-[#ffd15f] via-[#ff7bd5] to-[#b46bff] px-8 py-3 text-sm font-semibold uppercase tracking-[0.4em] text-white transition hover:translate-y-[1px] hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-70 ${
+                  disabled={!interactive || subscribeStatus === 'loading'}
+                  className={`rounded-full border border-white/60 bg-gradient-to-r from-[#ffd15f] via-[#ff7bd5] to-[#bc7aff] px-8 py-3 text-sm font-semibold uppercase tracking-[0.4em] text-[#1f1b1f] transition hover:translate-y-[1px] hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-70 ${
                     reduceEffects ? '' : 'shadow-[0_20px_50px_rgba(255,126,209,0.35)]'
                   }`}
                 >
@@ -394,7 +393,7 @@ const ContactForm = ({ isDark = false, reduceEffects = false }) => {
                 id="newsletter-feedback"
                 role={subscribeStatus === 'error' ? 'alert' : 'status'}
                 className={`px-6 pb-5 text-center text-xs ${
-                  isDark ? 'text-white/70' : 'text-[#6c5e7d]'
+                  isDark ? 'text-white/70' : 'text-[#544460]'
                 }`}
               >
                 {subscribeFeedback}

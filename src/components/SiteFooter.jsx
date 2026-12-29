@@ -39,7 +39,9 @@ const SiteFooter = ({ isDark }) => {
           <p>&copy; 2025 WAVYTHOUGHT LLC. ALL RIGHTS RESERVED.</p>
           <div className={`text-center ${isDark ? 'text-white' : 'text-[#1f1b1f]'} sm:text-right`}>
             <p>Stop by and give us a wave</p>
-            <p className={`mt-2 ${isDark ? 'text-white/80' : 'text-[#3c3c3c]'}`}>
+            <p
+              className={`mt-2 [overflow-wrap:anywhere] max-sm:tracking-[0.12em] ${isDark ? 'text-white/80' : 'text-[#3c3c3c]'}`}
+            >
               <a
                 href="https://www.instagram.com/wavythought/"
                 target="_blank"

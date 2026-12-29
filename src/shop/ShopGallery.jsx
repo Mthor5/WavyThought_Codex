@@ -14,7 +14,7 @@ const GallerySlide = ({ slide, concept, index, count, isDark }) => {
       <GalleryImage
         key={slide.src}
         src={slide.src}
-        alt={`${concept.title} slide ${index + 1} of ${count}`}
+        alt={slide.alt || `${concept.title} slide ${index + 1} of ${count}`}
         className={
           concept.id === 'concept-01'
             ? 'h-full w-full object-contain p-6'
@@ -181,7 +181,7 @@ const ShopGallery = ({ concept, startIndex = 0, isDark, onClose }) => {
                 >
                   {item.type === 'image' ? (
                     <img
-                      src={item.src}
+                      src={item.previewSrc || item.src}
                       alt=""
                       className="h-full w-full object-cover"
                       loading="lazy"

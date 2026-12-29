@@ -1,8 +1,14 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Nunito:wght@400;600;700&family=Space+Grotesk:wght@500;600&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@font-face {
+  font-family: 'Nunito';
+  font-style: normal;
+  font-weight: 200 1000;
+  font-display: swap;
+  src: url('@fontsource-variable/nunito/files/nunito-latin-wght-normal.woff2') format('woff2');
+}
 
 :root {
   --site-ink: #1f1b1f;
@@ -154,6 +160,34 @@ body.lights-off .glass-scroll::-webkit-scrollbar-thumb {
 
 .site-top-banner {
   height: 60px;
+}
+
+.site-top-banner :focus-visible {
+  outline-offset: -4px;
+}
+
+.banner-marquee[data-paused='true'] .banner-track {
+  animation-play-state: paused;
+}
+
+.banner-marquee[data-paused='true'] .banner-track--lead {
+  position: static;
+  animation: none;
+  margin: auto;
+  padding: 0 0.5rem;
+  text-align: center;
+  font-size: clamp(0.625rem, 1.8vw, 0.75rem);
+  letter-spacing: 0.12em;
+  line-height: 1.3;
+}
+
+.banner-marquee[data-paused='true'] .banner-track span {
+  white-space: normal;
+  flex-shrink: 1;
+}
+
+.banner-marquee[data-paused='true'] [aria-hidden='true'] {
+  display: none;
 }
 
 .banner-marquee {

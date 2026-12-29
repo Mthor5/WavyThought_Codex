@@ -47,16 +47,16 @@ export const SHOPIFY_PRODUCT_OPTIONS = {
         'background-color': 'transparent',
         'background-image':
           'linear-gradient(120deg, rgba(255,190,120,0.95), rgba(255,110,175,0.92))',
-        color: '#ffffff',
+        color: '#1f1b1f',
         'box-shadow': 'none',
         transition: 'transform 200ms ease, opacity 200ms ease',
         ':hover': {
           transform: 'translateY(-1px)',
-          opacity: '0.9',
+          color: '#1f1b1f',
         },
         ':focus': {
-          outline: 'none',
-          'box-shadow': '0 0 0 2px rgba(31, 27, 31, 0.35)',
+          color: '#1f1b1f',
+          'box-shadow': 'inset 0 0 0 3px #1f1b1f, inset 0 0 0 5px #fff',
         },
       },
       quantityInput: {
@@ -85,20 +85,33 @@ export const SHOPIFY_PRODUCT_OPTIONS = {
   },
   option: {
     styles: {
+      // Shopify renders its controls in a separate document, outside the page theme.
+      label: {
+        'font-size': '13px',
+        'font-weight': '600',
+        color: '#1f1b1f',
+        'background-color': '#fff3fa',
+        'border-radius': '999px',
+        padding: '3px 10px',
+        width: 'fit-content',
+      },
       select: {
         'font-family': "Space Grotesk, 'Helvetica Neue', sans-serif",
-        'font-size': '10px',
-        'letter-spacing': '0.2em',
+        'font-size': '12px',
+        'letter-spacing': '0.03em',
         'text-transform': 'uppercase',
         'border-radius': '999px',
         'padding-top': '12px',
         'padding-bottom': '12px',
-        'padding-left': '20px',
-        'padding-right': '44px',
+        'padding-left': '12px',
+        'padding-right': '30px',
         border: '1px solid rgba(31,27,31,0.2)',
         'background-color': 'rgba(255,255,255,0.85)',
         color: '#1f1b1f',
         'box-shadow': '0 12px 30px rgba(31,27,31,0.12)',
+        ':focus': {
+          'box-shadow': 'inset 0 0 0 2px #7e337a',
+        },
       },
       wrapper: {
         'border-radius': '999px',
@@ -206,13 +219,13 @@ export const SHOPIFY_PRODUCT_OPTIONS = {
         'background-image':
           'linear-gradient(120deg, rgba(255,190,120,0.95), rgba(255,110,175,0.92))',
         border: '1px solid transparent',
-        color: '#ffffff',
+        color: '#1f1b1f',
         'text-transform': 'uppercase',
         'letter-spacing': '0.3em',
       },
       count: {
         'font-size': '13px',
-        color: '#ffffff',
+        color: '#1f1b1f',
       },
     },
   },
