@@ -332,7 +332,7 @@ const WorkSamples = ({ isDark = false, reduceEffects = false, motionPaused = fal
 
   return (
     <section className="wt-section">
-      <div className="mx-auto max-w-[var(--content-width)] text-center">
+      <div className="wt-work mx-auto max-w-[var(--content-width)] text-center">
         <h2 id="work" className="section-heading scroll-mt-24">
           Work from us
         </h2>

@@ -3,21 +3,31 @@ import ScrollToTop from './ScrollToTop'
 
 const SiteFooter = () => (
   <footer className="wt-footer wt-container">
+    <div className="wt-social">
+      <a
+        className="wt-control"
+        href="https://www.instagram.com/wavythought/"
+        target="_blank"
+        rel="noreferrer"
+        aria-label="Instagram"
+        title="Instagram"
+      >
+        <InstagramIcon className="h-8 w-8" />
+      </a>
+      <a
+        className="wt-control"
+        href="mailto:hello@wavythought.com"
+        aria-label="Email hello@wavythought.com"
+        title="hello@wavythought.com"
+      >
+        <EmailIcon className="h-8 w-8" />
+      </a>
+    </div>
+    <p className="wt-label">Stop by and give us a wave</p>
     <p>
       © <span suppressHydrationWarning>{new Date().getFullYear()}</span> WavyThought LLC. All rights
       reserved.
     </p>
-    <div className="wt-social">
-      <p className="wt-label">Stop by and give us a wave</p>
-      <a href="https://www.instagram.com/wavythought/" target="_blank" rel="noreferrer">
-        <InstagramIcon className="h-5 w-5" />
-        Instagram
-      </a>
-      <a href="mailto:hello@wavythought.com">
-        <EmailIcon className="h-5 w-5" />
-        hello@wavythought.com
-      </a>
-    </div>
     <ScrollToTop />
   </footer>
 )

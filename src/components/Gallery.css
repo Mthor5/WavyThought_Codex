@@ -32,7 +32,17 @@
   padding: var(--dialog-inset);
   padding-top: max(var(--dialog-inset), env(safe-area-inset-top));
   padding-bottom: max(var(--dialog-inset), env(safe-area-inset-bottom));
+  padding-right: max(var(--dialog-inset), var(--tab-edge) + 5px);
   color: var(--ink);
+}
+
+.modal-open .wt-page .wt-lights,
+.gallery-dialog:has(~ .gallery-dialog[open]) .wt-lights {
+  visibility: hidden;
+}
+
+.gallery-dialog .wt-lights {
+  top: max(0.875rem, env(safe-area-inset-top));
 }
 
 .gallery-dialog::backdrop {
@@ -45,7 +55,13 @@ body.lights-off .gallery-dialog::backdrop {
 
 .gallery-panel.wt-panel {
   padding: var(--dialog-inset);
-  background: var(--paper);
+  background-color: var(--surface);
+}
+
+@media (min-width: 48rem) {
+  .gallery-dialog {
+    padding-left: max(var(--dialog-inset), var(--tab-edge) + 5px);
+  }
 }
 
 .gallery-heading {
@@ -53,7 +69,11 @@ body.lights-off .gallery-dialog::backdrop {
   grid-template-columns: 44px minmax(0, 1fr) 44px;
   align-items: center;
   text-align: center;
-  background: var(--paper);
+}
+
+.gallery-heading.sticky {
+  background: var(--glass-glint), var(--surface);
+  border-radius: var(--panel-radius);
 }
 
 .gallery-heading > :first-child {

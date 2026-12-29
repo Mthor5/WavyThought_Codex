@@ -6,7 +6,7 @@ const sortOptions = [
   { value: 'price-high-low', label: 'Price: High to Low' },
 ]
 
-const SortMenu = ({ value, onChange, isDark }) => {
+const SortMenu = ({ value, onChange }) => {
   const [open, setOpen] = useState(false)
   const menuRef = useRef(null)
   const triggerRef = useRef(null)
@@ -89,7 +89,7 @@ const SortMenu = ({ value, onChange, isDark }) => {
           id="sort-menu"
           role="group"
           aria-label="Sort options"
-          className={`absolute right-0 top-full z-30 mt-2 w-56 max-w-[calc(100vw-2*var(--gutter))] rounded-[var(--media-radius)] border border-[color:var(--line)] p-2 text-left text-[color:var(--ink)] shadow-xl ${isDark ? 'bg-[#292730]' : 'bg-white'}`}
+          className="wt-panel wt-menu absolute right-0 top-full z-30 mt-2 w-56 max-w-[calc(100vw-2*var(--gutter))] p-2 text-left"
         >
           <p className="wt-label px-3 py-2 text-[color:var(--muted)]">Sort by</p>
           {sortOptions.map((option) => (

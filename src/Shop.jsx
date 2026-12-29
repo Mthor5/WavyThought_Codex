@@ -17,7 +17,7 @@ const shopifyConceptMap = new Map(
 )
 
 const Shop = () => {
-  const { lightsOff, toggleLights } = useLights()
+  const { lightsOff } = useLights()
   const [gallery, setGallery] = useState(null)
   const [activeSort, setActiveSort] = useState('relevant')
   const prices = useShopifyPricing()
@@ -34,8 +34,6 @@ const Shop = () => {
     <div className="wt-page wt-shop" id="top" tabIndex={-1}>
       <SiteControls
         shop
-        isDark={lightsOff}
-        onToggleLights={toggleLights}
         paused={motionPaused}
         onPause={() => setMotionPaused((paused) => !paused)}
         reduceEffects={reduceEffects}
@@ -62,7 +60,7 @@ const Shop = () => {
           <a href="/#contact" className="wt-text-link">
             Custom inquiries <span aria-hidden="true">↗</span>
           </a>
-          <SortMenu value={activeSort} onChange={setActiveSort} isDark={lightsOff} />
+          <SortMenu value={activeSort} onChange={setActiveSort} />
         </div>
         <section className="wt-grid" aria-label="Products">
           {sortedConcepts.map((concept) => (

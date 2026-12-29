@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
+import LightsToggle from './LightsToggle'
 
 const scrollLocks = new WeakMap()
 
@@ -115,6 +116,7 @@ const GalleryDialog = ({ open, onClose, labelledBy, children, className = '' }) 
       <div className={`wt-panel gallery-panel relative min-h-0 max-h-full w-full ${className}`}>
         {children}
       </div>
+      <LightsToggle />
     </dialog>,
     document.body
   )

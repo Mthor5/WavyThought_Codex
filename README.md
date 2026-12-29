@@ -30,7 +30,7 @@ To use the optional contact relay, set `VITE_CONTACT_PROVIDER=relay`, configure 
 ## Controls
 
 - Use Home, Shop, Work and Contact to navigate from either page. The arrow in the footer takes you back to the top.
-- Use Lights On or Lights Off (the sun or moon on phones) to switch themes. The browser remembers your choice across both pages when local storage is available.
+- Use the Lights On or Lights Off tab on the right edge to switch themes, even inside an open gallery. On short screens the tab shows only the sun or moon. The browser remembers your choice across both pages when local storage is available.
 - Pause the announcement with the button at the top. On the homepage this also pauses the work carousel.
 - Use the carousel arrows, swipe or drag to browse work. Open See All to view the full collection and select a photo to enlarge it.
 - Use Tab to reach gallery controls, Left/Right to change an open image or product slide, and Escape to close the current gallery. Closing an image opened from See All returns to that gallery.

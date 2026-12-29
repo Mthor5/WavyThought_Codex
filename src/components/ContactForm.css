@@ -1,53 +1,109 @@
 .wt-contact {
   isolation: isolate;
   color: var(--ink);
+  --form-wash: linear-gradient(128deg, #ffda80 2%, #ff9ec9 38%, #eb94f1 66%, #a86df4 98%);
+  --form-glass: linear-gradient(145deg, #ffffffcf, #fffaffaa 58%, #efe1ff99);
+  --form-field: rgb(255 255 255 / 60%);
+  --field-rim: #ffffffeb;
+  --field-shadow: inset 0 1px 0 #ffffffab, 0 1px 3px #66325913, 0 8px 20px #db5eb01a;
+  --form-edge: #fff8;
+  --form-depth: 0 23px 55px -20px #5530644a;
 }
 
-.wt-contact[data-reduced='false']::before {
+.wt-contact[data-dark='true'] {
+  --form-wash: linear-gradient(128deg, #ffc677 1%, #ec70a9 35%, #c572e0 62%, #8d63fa 100%);
+  --form-glass: linear-gradient(145deg, #241d30d6, #21162dcc 58%, #231933c9);
+  --form-field: rgb(255 244 255 / 11%);
+  --field-rim: #fff4ff55;
+  --field-shadow: inset 0 1px 0 #ffffff22, 0 2px 8px #3e124d29, 0 8px 22px #ec7ccc12;
+  --form-edge: #fff6;
+  --form-depth: 0 23px 55px -18px #0907108a;
+}
+
+.wt-contact::before {
   content: '';
   position: absolute;
-  inset: 0;
+  inset: -6rem 0;
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 24rem 22rem at 16% 34%, #ffac5040, transparent),
-    radial-gradient(ellipse 21rem 24rem at 79% 60%, #ff7bd538, transparent),
-    radial-gradient(ellipse 22rem 15rem at 36% 76%, #bc7aff30, transparent);
+    radial-gradient(ellipse var(--spot) 18% at 1% 18%, var(--peach-blur)),
+    radial-gradient(ellipse var(--spot) 20% at 91% 20%, var(--rose-blur)),
+    radial-gradient(circle var(--spot) at 12% 46%, var(--apricot-blur)),
+    radial-gradient(ellipse var(--spot) 20% at 14% 80%, var(--rose-blur)),
+    radial-gradient(circle var(--spot) at 94% 78%, #c78aff3d, #ffc17924 46%, transparent);
 }
 
 .wt-contact-forms {
   position: relative;
-  max-width: 40rem;
-  margin: clamp(1.5rem, 4vw, 2.5rem) auto 0;
+  max-width: 36rem;
+  margin: clamp(1.75rem, 4vw, 2.5rem) auto 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1.5rem;
+  gap: clamp(1.5rem, 3vw, 2.25rem);
 }
 
-.wt-contact-forms::after {
+/* The painted smile peeks around the form's upper-left corner. */
+.wt-contact-forms::before {
   content: '';
-  margin-inline: auto;
-  width: 4rem;
+  position: absolute;
+  width: clamp(7rem, calc(48vw - 16rem), 15.5rem);
   aspect-ratio: 1;
   background: url('/previews/smile-480.webp') center / contain no-repeat;
-  transform: rotate(-16deg);
+  transform: translateX(-76%) rotate(-16deg);
+  left: 0;
+  top: 6%;
   pointer-events: none;
 }
 
-@media (min-width: 56rem) {
-  .wt-contact-forms::after {
-    position: absolute;
-    right: calc(100% + 0.75rem);
-    top: 9%;
-    width: clamp(5rem, calc(41vw - 18rem), 11rem);
+@media (max-width: 48rem) {
+  .wt-contact-forms {
+    margin-top: 4rem;
+  }
+  .wt-contact-forms::before {
+    width: clamp(5.25rem, 18vw, 7rem);
+    transform: rotate(-16deg);
+    left: 0;
+    top: -3.625rem;
   }
 }
 
-.wt-contact-panel {
+/* Keep the spectrum behind a separate glass layer so the frame stays saturated. */
+.wt-contact-panel.wt-panel {
+  --rim: clamp(0.5625rem, 2.2vw, 1.125rem);
+  --round: clamp(1.875rem, 6vw, 3.125rem);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: clamp(1rem, 2vw, 1.375rem);
-  padding: clamp(1.125rem, 4vw, 2rem);
+  padding: calc(var(--rim) + clamp(1.125rem, 5vw, 2.75rem));
+  position: relative;
+  isolation: isolate;
+  border-radius: var(--round);
+  border-color: var(--form-edge);
+  background: linear-gradient(155deg, #ffffff54, transparent 44%, #ffefff1f 90%), var(--form-wash);
+  background-origin: border-box;
+  box-shadow:
+    var(--glass-rim),
+    var(--form-depth),
+    inset 0 -3px 6px #a15ec32b;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.wt-contact-panel::before {
+  content: '';
+  position: absolute;
+  inset: var(--rim);
+  z-index: -1;
+  border-radius: calc(var(--round) - var(--rim));
+  border: 1px solid var(--glass-line);
+  background: var(--form-glass);
+  -webkit-backdrop-filter: blur(14px) saturate(124%);
+  backdrop-filter: blur(14px) saturate(124%);
+  box-shadow:
+    var(--glass-rim),
+    0 1px 6px #521d5430;
+  pointer-events: none;
 }
 
 .wt-contact-label {
@@ -62,18 +118,19 @@
 .wt-contact-input {
   width: 100%;
   min-width: 0;
-  padding: 0.75rem 1.125rem;
+  padding: 0.75rem clamp(1rem, 3vw, 1.425rem);
   font-size: 1rem;
   line-height: 1.5;
   font-weight: 500;
-  border: 1px solid var(--line);
-  border-radius: var(--site-radius-control, 999px);
-  background: var(--field);
+  border: 1px solid var(--field-rim);
+  border-radius: var(--site-radius-control);
+  background: var(--form-field);
+  box-shadow: var(--field-shadow);
   color: var(--ink);
 }
 
 textarea.wt-contact-input {
-  border-radius: min(var(--panel-radius), 1.25rem);
+  border-radius: var(--panel-radius);
   min-height: 7rem;
   resize: vertical;
 }
@@ -84,7 +141,13 @@ textarea.wt-contact-input {
 }
 
 .wt-contact-input:focus {
-  border-color: var(--site-focus);
+  outline: 2px solid var(--site-focus);
+  outline-offset: 2px;
+}
+
+.wt-contact-panel .wt-button {
+  min-height: 3.25rem;
+  letter-spacing: 0.2em;
 }
 
 .wt-newsletter-row {
@@ -113,15 +176,27 @@ textarea.wt-contact-input {
 }
 
 .wt-contact-feedback[role='alert'] {
-  color: #a11f4c;
+  color: #85143b;
   font-weight: 700;
 }
 
 .wt-contact[data-dark='true'] .wt-contact-feedback[role='alert'] {
-  color: #ffb7cf;
+  color: #ffd3df;
 }
 
-.wt-contact[data-reduced='true'] .wt-contact-panel {
-  box-shadow: none;
+.wt-contact[data-reduced='true'] .wt-contact-panel::before {
   backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .wt-contact-panel.wt-panel,
+  .wt-contact-panel::before,
+  .wt-contact-input {
+    background: var(--paper);
+    border-color: var(--line);
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }

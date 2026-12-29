@@ -13,7 +13,7 @@ import ContactForm from './components/ContactForm'
 const App = () => {
   const pointerRef = useRef({ x: 0, y: 0 })
   const [motionPaused, setMotionPaused] = useState(false)
-  const { lightsOff, toggleLights } = useLights()
+  const { lightsOff } = useLights()
   const reduceEffects = useReducedEffects()
 
   const updatePointer = (clientX, clientY) => {
@@ -49,8 +49,6 @@ const App = () => {
         onTouchCancel={resetPointer}
       >
         <SiteControls
-          isDark={lightsOff}
-          onToggleLights={toggleLights}
           paused={motionPaused}
           onPause={() => setMotionPaused((paused) => !paused)}
           reduceEffects={reduceEffects}

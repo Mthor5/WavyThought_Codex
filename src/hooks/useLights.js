@@ -1,4 +1,6 @@
-import { useEffect, useSyncExternalStore } from 'react'
+import { createContext, useContext, useEffect, useSyncExternalStore } from 'react'
+
+export const LightsContext = createContext(null)
 
 const themeKey = 'wavythought-theme'
 const scheme = globalThis.window?.matchMedia('(prefers-color-scheme: dark)')
@@ -26,7 +28,7 @@ const subscribe = (sync) => {
   }
 }
 
-const useLights = () => {
+export const useSiteLights = () => {
   // Match the static page until browser preferences are available.
   const lightsOff = useSyncExternalStore(subscribe, readTheme, () => false)
 
@@ -50,4 +52,6 @@ const useLights = () => {
   return { lightsOff, toggleLights }
 }
 
-export default useLights
+export default function useLights() {
+  return useContext(LightsContext)
+}
